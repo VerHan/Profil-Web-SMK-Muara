@@ -9,6 +9,7 @@
     "start": "NODE_ENV=production node server.js",
     "postinstall": "prisma generate --schema=backend/prisma/schema.prisma",
     "build": "prisma generate --schema=backend/prisma/schema.prisma && vite build",
+    "lint": "node --check server.js && node --check api/[...path].js",
     "preview": "vite preview",
     "seed": "node backend/seed.js"
   },
