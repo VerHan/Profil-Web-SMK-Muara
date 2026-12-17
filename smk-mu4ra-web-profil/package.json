@@ -1,0 +1,38 @@
+{
+  "name": "smk-mu4ra-web-profil",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Website Profil Resmi, SPMB/PPDB, dan Portal Control Unit SMK Muhammadiyah 04 Bangsri",
+  "type": "module",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "NODE_ENV=production node server.js",
+    "postinstall": "prisma generate --schema=backend/prisma/schema.prisma",
+    "build": "prisma generate --schema=backend/prisma/schema.prisma && vite build",
+    "preview": "vite preview",
+    "seed": "node backend/seed.js"
+  },
+  "prisma": {
+    "schema": "backend/prisma/schema.prisma"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.22.0",
+    "@tanstack/react-query": "^5.101.4",
+    "@vis.gl/react-google-maps": "^1.10.2",
+    "cors": "^2.8.6",
+    "dotenv": "^17.4.2",
+    "express": "^5.2.1",
+    "jspdf": "^4.2.1",
+    "qrcode": "^1.5.4",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-router-dom": "^6.20.0",
+    "xlsx": "^0.18.5",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.2.0",
+    "prisma": "^5.22.0",
+    "vite": "^5.0.0"
+  }
+}

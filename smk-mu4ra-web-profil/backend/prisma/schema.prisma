@@ -1,0 +1,89 @@
+// =====================================================================
+// schema.web-profil.prisma — Standalone Database Schema for Web Profil & SPMB
+// Digunakan ketika repo Web Profil dipisahkan ke database Supabase/PostgreSQL
+// tersendiri. Zero tabel data siswa/guru/nilai/absensi demi isolasi keamanan.
+// =====================================================================
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// Akun khusus pengelola Portal Control Unit (admin / staff Humas & SPMB)
+model User {
+  id           String   @id @default(uuid())
+  username     String   @unique
+  password     String
+  name         String
+  role         String   @default("staff") // admin | staff
+  roles        String[] @default([])
+  isPiket      Boolean  @default(false)
+  isActive     Boolean  @default(true)
+  tokenVersion Int      @default(1)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Berita {
+  id          String   @id @default(uuid())
+  title       String
+  excerpt     String
+  content     String
+  category    String   @default("Pengumuman")
+  author      String   @default("Admin")
+  date        DateTime @db.Date
+  image       String?
+  isPublished Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model PpdbRegistration {
+  id           String   @id @default(uuid())
+  regNumber    String   @unique
+  name         String
+  nisn         String?
+  gender       String   @default("L")
+  schoolOrigin String
+  majorChoice  String
+  phoneStudent String
+  phoneParent  String
+  email        String?
+  address      String
+  track        String   @default("Reguler")
+  status       String   @default("Menunggu Verifikasi") // Menunggu Verifikasi | Diterima | Cadangan | Ditolak
+  notes        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model LogAktivitas {
+  id        String   @id @default(uuid())
+  userId    String?
+  userName  String?
+  action    String
+  target    String?
+  detail    String?
+  ipAddress String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([action])
+  @@index([userId])
+}
+
+model SystemHeartbeat {
+  id          String   @id @default(uuid())
+  pingType    String
+  triggeredBy String
+  createdAt   DateTime @default(now())
+  note        String?
+
+  @@index([createdAt])
+}
