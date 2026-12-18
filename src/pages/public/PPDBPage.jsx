@@ -28,29 +28,29 @@ import ppdbFlowDaftarUlangImg from '../../assets/images/ppdb_flow_daftar_ulang_1
 const PPDB_REGISTRATION_FLOW = [
   {
     step: '01',
-    title: 'Isi Formulir (Online / Ke Sekolah)',
-    desc: 'Daftar online langsung dari HP (± 2 menit), atau datang ke Sekretariat Sekolah untuk dibantu Panitia.',
+    title: 'Isi Formulir',
+    desc: 'Daftar online 2 menit atau langsung ke loket sekolah.',
     image: ppdbFlowIsiFormImg,
     alt: 'Ilustrasi mengisi formulir PPDB secara online atau datang langsung ke loket sekolah',
   },
   {
     step: '02',
-    title: 'Siapkan Kelengkapan Berkas',
-    desc: 'Siapkan fotokopi Ijazah/SKL, Kartu Keluarga (KK), Akta Kelahiran, pas foto 3x4, dan bukti pendaftaran.',
+    title: 'Siapkan Berkas',
+    desc: 'Fotokopi Ijazah/SKL, KK, Akta, dan pas foto 3x4.',
     image: ppdbFlowSiapkanBerkasImg,
     alt: 'Ilustrasi siswa menyiapkan kelengkapan berkas pendaftaran PPDB',
   },
   {
     step: '03',
-    title: 'Pengumpulan Berkas ke Sekolah',
-    desc: 'Serahkan berkas fisik ke Loket Panitia PPDB. Belum sempat cetak PDF? Panitia siap mencetakkan gratis.',
+    title: 'Kumpul ke Sekolah',
+    desc: 'Serahkan berkas ke panitia. Cetak bukti dibantu gratis.',
     image: ppdbFlowKumpulBerkasImg,
     alt: 'Ilustrasi siswa menyerahkan berkas pendaftaran kepada panitia PPDB sekolah',
   },
   {
     step: '04',
-    title: 'Daftar Ulang & Resmi Terdaftar',
-    desc: 'Verifikasi & daftar ulang bersama orang tua/wali untuk pengukuran seragam serta aktivasi siswa baru.',
+    title: 'Daftar Ulang',
+    desc: 'Verifikasi bersama wali dan ukur seragam siswa baru.',
     image: ppdbFlowDaftarUlangImg,
     alt: 'Ilustrasi siswa menerima kartu penerimaan resmi dan seragam setelah daftar ulang',
   },
@@ -159,16 +159,6 @@ function ArrowRightIcon() {
   );
 }
 
-function CalendarIcon() {
-  return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-      <line x1="16" y1="2" x2="16" y2="6" />
-      <line x1="8" y1="2" x2="8" y2="6" />
-      <line x1="3" y1="10" x2="21" y2="10" />
-    </svg>
-  );
-}
 
 function ClockPinIcon() {
   return (
@@ -233,6 +223,37 @@ const stepDescStyle = {
   fontSize: '0.95rem',
   color: '#475569',
   lineHeight: 1.65,
+};
+
+const announcementHeaderAccentStyle = {
+  borderLeft: '3.5px solid #1D4ED8',
+  paddingLeft: '12px',
+  marginBottom: '6px',
+};
+
+const announcementSectionOverlineStyle = {
+  fontSize: '0.72rem',
+  fontWeight: 800,
+  color: '#1D4ED8',
+  letterSpacing: '0.08em',
+  textTransform: 'uppercase',
+  marginBottom: '3px',
+};
+
+const announcementSectionHeadingStyle = {
+  margin: 0,
+  fontSize: 'clamp(1.06rem, 2.2vw, 1.22rem)',
+  fontWeight: 800,
+  color: '#0F254A',
+  letterSpacing: '-0.02em',
+  lineHeight: 1.3,
+};
+
+const announcementSectionSubtitleStyle = {
+  margin: '0 0 14px',
+  fontSize: '0.85rem',
+  color: '#475569',
+  lineHeight: 1.55,
 };
 
 const fieldLabelStyle = {
@@ -1090,21 +1111,15 @@ export default function PPDBPage() {
             >
               {/* 0. Alur Pendaftaran Visual (4 Langkah Mudah) */}
               <div>
-                <div style={{ marginBottom: '12px' }}>
-                  <div
-                    style={{
-                      color: '#0F254A',
-                      fontWeight: 800,
-                      fontSize: '1.04rem',
-                      marginBottom: '4px',
-                    }}
-                  >
-                    Alur Pendaftaran SPMB / PPDB (4 Langkah Mudah)
-                  </div>
-                  <p style={{ margin: 0, fontSize: '0.84rem', color: '#475569', lineHeight: 1.55 }}>
-                    Ikuti 4 langkah singkat berikut agar proses pendaftaranmu berjalan lancar dari awal hingga resmi diterima:
-                  </p>
+                <div style={announcementHeaderAccentStyle}>
+                  <div style={announcementSectionOverlineStyle}>Tahap 01 • Alur</div>
+                  <h3 style={announcementSectionHeadingStyle}>
+                    Alur Pendaftaran <span style={{ color: '#1D4ED8' }}>PPDB</span>
+                  </h3>
                 </div>
+                <p style={announcementSectionSubtitleStyle}>
+                  Ikuti 4 langkah mudah dari daftar hingga resmi diterima.
+                </p>
 
                 <div
                   style={{
@@ -1194,22 +1209,15 @@ export default function PPDBPage() {
 
               {/* 1. Jadwal Gelombang Pendaftaran */}
               <div>
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    marginBottom: '12px',
-                    color: '#0F254A',
-                    fontWeight: 800,
-                    fontSize: '1.02rem',
-                  }}
-                >
-                  <span style={{ color: '#1D4ED8', display: 'inline-flex' }}>
-                    <CalendarIcon />
-                  </span>
-                  <span>Jadwal Gelombang Pendaftaran</span>
+                <div style={announcementHeaderAccentStyle}>
+                  <div style={announcementSectionOverlineStyle}>Tahap 02 • Jadwal</div>
+                  <h3 style={announcementSectionHeadingStyle}>
+                    Jadwal <span style={{ color: '#1D4ED8' }}>Gelombang</span>
+                  </h3>
                 </div>
+                <p style={announcementSectionSubtitleStyle}>
+                  Cek periode gelombang yang sedang dibuka sebelum mendaftar.
+                </p>
 
                 <div
                   style={{
@@ -1300,18 +1308,14 @@ export default function PPDBPage() {
                   background: '#F8FAFC',
                 }}
               >
-                <div
-                  style={{
-                    fontWeight: 800,
-                    color: '#0F254A',
-                    fontSize: '1.02rem',
-                    marginBottom: '4px',
-                  }}
-                >
-                  Berkas yang Diperlukan untuk Verifikasi & Daftar Ulang
+                <div style={announcementHeaderAccentStyle}>
+                  <div style={announcementSectionOverlineStyle}>Tahap 03 • Berkas</div>
+                  <h3 style={announcementSectionHeadingStyle}>
+                    Syarat <span style={{ color: '#1D4ED8' }}>Berkas Fisik</span>
+                  </h3>
                 </div>
-                <p style={{ margin: '0 0 14px', fontSize: '0.84rem', color: '#475569', lineHeight: 1.55 }}>
-                  Formulir online dapat diisi sekarang tanpa upload file. Berkas fisik berikut dibawa saat verifikasi atau daftar ulang ke sekolah:
+                <p style={announcementSectionSubtitleStyle}>
+                  Tanpa upload saat daftar online—bawa berkas berikut saat verifikasi ke sekolah:
                 </p>
 
                 <ol
@@ -1386,18 +1390,14 @@ export default function PPDBPage() {
                   background: '#F8FAFF',
                 }}
               >
-                <div
-                  style={{
-                    fontWeight: 800,
-                    color: '#0F254A',
-                    fontSize: '1.02rem',
-                    marginBottom: '4px',
-                  }}
-                >
-                  2 Cara Mudah Cetak Bukti Pendaftaran
+                <div style={announcementHeaderAccentStyle}>
+                  <div style={announcementSectionOverlineStyle}>Tahap 04 • Bukti Daftar</div>
+                  <h3 style={announcementSectionHeadingStyle}>
+                    Cetak <span style={{ color: '#1D4ED8' }}>Bukti Pendaftaran</span>
+                  </h3>
                 </div>
-                <p style={{ margin: '0 0 12px', fontSize: '0.84rem', color: '#475569', lineHeight: 1.55 }}>
-                  Tidak perlu takut jika belum punya printer atau ada berkas yang belum lengkap — pilih cara yang paling mudah untukmu:
+                <p style={announcementSectionSubtitleStyle}>
+                  Belum punya printer atau berkas kurang? Pilih cara termudah:
                 </p>
 
                 <div
@@ -1432,10 +1432,10 @@ export default function PPDBPage() {
                       Cara 1 • Mandiri
                     </div>
                     <div style={{ fontWeight: 800, color: '#0F254A', fontSize: '0.94rem', marginBottom: '4px' }}>
-                      Cetak / Print Sendiri
+                      Cetak Sendiri
                     </div>
                     <p style={{ margin: 0, fontSize: '0.84rem', color: '#475569', lineHeight: 1.55 }}>
-                      Setelah mengisi formulir online, file <strong>Bukti Pendaftaran (PDF)</strong> langsung terunduh. Kamu bisa mencetak sendiri di rumah/fotokopian lalu membawanya saat daftar ulang.
+                      Unduh file <strong>Bukti Pendaftaran (PDF)</strong> setelah mengisi formulir, lalu cetak mandiri untuk dibawa saat daftar ulang.
                     </p>
                   </div>
 
@@ -1464,10 +1464,10 @@ export default function PPDBPage() {
                       Cara 2 • Dibantu Sekolah
                     </div>
                     <div style={{ fontWeight: 800, color: '#0F254A', fontSize: '0.94rem', marginBottom: '4px' }}>
-                      Datang ke SMK &amp; Cetak Offline (Gratis)
+                      Cetak Gratis di Sekolah
                     </div>
                     <p style={{ margin: 0, fontSize: '0.84rem', color: '#475569', lineHeight: 1.55 }}>
-                      Tidak sempat cetak atau ada berkas yang belum lengkap? <strong>Tenang saja!</strong> Datang langsung ke Sekretariat SMK Muhammadiyah 04 Bangsri dan sebutkan nama/nomor pendaftaran — Panitia akan mencetakkan offline secara gratis dan mendampingi berkasmu.
+                      Datang langsung ke Sekretariat SMK Muhammadiyah 04 Bangsri dan sebutkan nama. Panitia siap mencetakkan gratis dan membantu berkasmu.
                     </p>
                   </div>
                 </div>
