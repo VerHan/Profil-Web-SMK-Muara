@@ -12,24 +12,38 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { SCHOOL_INFO, JURUSAN_LIST } from '../../config/constants';
-import { getNews } from '../../services/api';
+import { getNews, getPPDBPublicConfig } from '../../services/api';
 import { formatDate } from '../../utils/helpers';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import ScrollReveal from '../../components/shared/ScrollReveal';
 import PublicHeroStage from '../../components/public/PublicHeroStage';
 import ProgramKeahlianSection from '../../components/public/ProgramKeahlianSection';
+import PpdbTutorialModal, {
+  getConfiguredTutorialLinks,
+  PlayCircleIcon,
+} from '../../components/public/PpdbTutorialModal';
 import homeIndustryIllustration from '../../assets/images/home_industry_career_1797250202184.jpg';
 import ppdbFormIllustration from '../../assets/images/ppdb_student_form_1797248494120.jpg';
 
 export default function HomePage() {
   const [news, setNews] = useState([]);
+  const [ppdbConfig, setPpdbConfig] = useState(null);
+  const [showTutorialModal, setShowTutorialModal] = useState(false);
   const navigate = useNavigate();
   const profileSectionRef = useRef(null);
 
   useEffect(() => {
     getNews().then(data => setNews(data.slice(0, 3)));
+    getPPDBPublicConfig().then(res => {
+      if (res?.success && res?.data) {
+        setPpdbConfig(res.data);
+      }
+    }).catch(() => {});
   }, []);
+
+  const tutorialLinks = getConfiguredTutorialLinks(ppdbConfig?.ppdbTutorialVideos);
+  const singleTutorialLink = tutorialLinks.length === 1 ? tutorialLinks[0] : null;
 
   const scrollToProfile = () => {
     profileSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -1454,7 +1468,7 @@ export default function HomePage() {
                   Pendaftaran dibuka untuk 4 program keahlian unggulan (TKR, TSM, TITL, dan DKV). Daftar online dalam 2 menit langsung dari HP, lalu unduh berkas penerimaanmu secara otomatis.
                 </p>
 
-                <div style={{ marginBottom: '1.5rem' }}>
+                <div style={{ marginBottom: '1.5rem', display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px' }}>
                   <button
                     type="button"
                     onClick={() => navigate('/ppdb')}
@@ -1467,6 +1481,44 @@ export default function HomePage() {
                   >
                     Daftar PPDB Online Sekarang →
                   </button>
+
+                  {singleTutorialLink ? (
+                    <a
+                      href={singleTutorialLink.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="hero-cta-secondary"
+                      style={{
+                        minHeight: '50px',
+                        padding: '0 20px',
+                        fontSize: '0.92rem',
+                        textDecoration: 'none',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                      }}
+                    >
+                      <PlayCircleIcon size={18} />
+                      <span>Lihat Tutorial Pendaftaran</span>
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowTutorialModal(true)}
+                      className="hero-cta-secondary"
+                      style={{
+                        minHeight: '50px',
+                        padding: '0 20px',
+                        fontSize: '0.92rem',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                      }}
+                    >
+                      <PlayCircleIcon size={18} />
+                      <span>Lihat Tutorial Pendaftaran</span>
+                    </button>
+                  )}
                 </div>
 
                 {/* 3 Clean Institutional Guarantee Points */}
@@ -1508,6 +1560,14 @@ export default function HomePage() {
         </section>
 
       </div>
+
+      <PpdbTutorialModal
+        isOpen={showTutorialModal}
+        onClose={() => setShowTutorialModal(false)}
+        tutorialVideos={ppdbConfig?.ppdbTutorialVideos}
+        contactWhatsapp={ppdbConfig?.ppdbContactWhatsapp}
+        onStartForm={() => navigate('/ppdb')}
+      />
     </div>
   );
 }

@@ -86,6 +86,11 @@ export default function PpdbFeeSettingsPanel({ onToast }) {
         ? [...cfg.ppdbRequirements]
         : [],
       ppdbFeesByMajor: JSON.parse(JSON.stringify(cfg.ppdbFeesByMajor || {})),
+      ppdbTutorialVideos: {
+        youtube: cfg.ppdbTutorialVideos?.youtube || '',
+        instagram: cfg.ppdbTutorialVideos?.instagram || '',
+        tiktok: cfg.ppdbTutorialVideos?.tiktok || '',
+      },
     });
   }, [ppdbConfig]);
 
@@ -539,6 +544,59 @@ export default function PpdbFeeSettingsPanel({ onToast }) {
             />
           </div>
         )}
+
+        {/* Link Video Tutorial Pendaftaran */}
+        <div style={sectionHeadingStyle}>5. Link Video Tutorial Pendaftaran (Opsional)</div>
+        <p style={{ margin: '0 0 12px', fontSize: '0.8rem', color: '#64748B', lineHeight: 1.5 }}>
+          Tempel tautan video panduan daftar PPDB. Jika hanya 1 platform yang diisi, tombol tutorial langsung membuka link tersebut; jika lebih dari 1, calon siswa dapat memilih platformnya.
+        </p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '12px', marginBottom: '18px' }}>
+          <div>
+            <label style={labelStyle}>Link Video YouTube</label>
+            <input
+              type="url"
+              value={draft.ppdbTutorialVideos?.youtube || ''}
+              onChange={(e) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  ppdbTutorialVideos: { ...(prev.ppdbTutorialVideos || {}), youtube: e.target.value },
+                }))
+              }
+              placeholder="https://www.youtube.com/watch?v=..."
+              style={inputStyle}
+            />
+          </div>
+          <div>
+            <label style={labelStyle}>Link Video Instagram / Reels</label>
+            <input
+              type="url"
+              value={draft.ppdbTutorialVideos?.instagram || ''}
+              onChange={(e) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  ppdbTutorialVideos: { ...(prev.ppdbTutorialVideos || {}), instagram: e.target.value },
+                }))
+              }
+              placeholder="https://www.instagram.com/reel/..."
+              style={inputStyle}
+            />
+          </div>
+          <div>
+            <label style={labelStyle}>Link Video TikTok</label>
+            <input
+              type="url"
+              value={draft.ppdbTutorialVideos?.tiktok || ''}
+              onChange={(e) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  ppdbTutorialVideos: { ...(prev.ppdbTutorialVideos || {}), tiktok: e.target.value },
+                }))
+              }
+              placeholder="https://www.tiktok.com/@.../video/..."
+              style={inputStyle}
+            />
+          </div>
+        </div>
 
         <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '8px' }}>
           <Button type="button" onClick={handleSave} loading={saving}>

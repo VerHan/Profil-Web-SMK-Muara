@@ -118,6 +118,11 @@ export const DEFAULT_PPDB_CONFIG = {
       ],
     },
   },
+  ppdbTutorialVideos: {
+    youtube: '',
+    instagram: '',
+    tiktok: '',
+  },
 };
 
 function hmacSign(payloadB64) {
@@ -410,6 +415,20 @@ export function decodePpdbRecord(record) {
   };
 }
 
+function sanitizeTutorialUrl(raw) {
+  const trimmed = String(raw || '').trim().slice(0, 400);
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return '';
+    }
+    return parsed.toString();
+  } catch {
+    return '';
+  }
+}
+
 export function sanitizePpdbConfig(input = {}, baseConfig = DEFAULT_PPDB_CONFIG) {
   const base = baseConfig && typeof baseConfig === 'object' ? baseConfig : DEFAULT_PPDB_CONFIG;
 
@@ -544,6 +563,30 @@ export function sanitizePpdbConfig(input = {}, baseConfig = DEFAULT_PPDB_CONFIG)
     };
   }
 
+  const rawVideos = input.ppdbTutorialVideos && typeof input.ppdbTutorialVideos === 'object'
+    ? input.ppdbTutorialVideos
+    : base.ppdbTutorialVideos && typeof base.ppdbTutorialVideos === 'object'
+      ? base.ppdbTutorialVideos
+      : DEFAULT_PPDB_CONFIG.ppdbTutorialVideos;
+
+  const ppdbTutorialVideos = {
+    youtube: sanitizeTutorialUrl(
+      input.ppdbTutorialVideos?.youtube !== undefined
+        ? input.ppdbTutorialVideos.youtube
+        : rawVideos?.youtube
+    ),
+    instagram: sanitizeTutorialUrl(
+      input.ppdbTutorialVideos?.instagram !== undefined
+        ? input.ppdbTutorialVideos.instagram
+        : rawVideos?.instagram
+    ),
+    tiktok: sanitizeTutorialUrl(
+      input.ppdbTutorialVideos?.tiktok !== undefined
+        ? input.ppdbTutorialVideos.tiktok
+        : rawVideos?.tiktok
+    ),
+  };
+
   return {
     ppdbOpen,
     ppdbYear,
@@ -557,6 +600,7 @@ export function sanitizePpdbConfig(input = {}, baseConfig = DEFAULT_PPDB_CONFIG)
     ppdbAcceptanceNote,
     ppdbRequirements: ppdbRequirements.length > 0 ? ppdbRequirements : DEFAULT_PPDB_CONFIG.ppdbRequirements,
     ppdbFeesByMajor,
+    ppdbTutorialVideos,
   };
 }
 

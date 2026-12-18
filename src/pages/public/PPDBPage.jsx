@@ -14,8 +14,47 @@ import {
   downloadPpdbPacketPdf,
 } from '../../utils/ppdbPacketPdf';
 import PpdbDocumentSheet from '../../components/shared/PpdbDocumentSheet';
+import PpdbTutorialModal, {
+  getConfiguredTutorialLinks,
+  PlayCircleIcon,
+} from '../../components/public/PpdbTutorialModal';
 import ppdbFormIllustration from '../../assets/images/ppdb_student_form_1797248494120.jpg';
 import ppdbSuccessIllustration from '../../assets/images/ppdb_student_success_v2_1797248520688.jpg';
+import ppdbFlowIsiFormImg from '../../assets/images/ppdb_flow_isi_form_1797559047781.jpg';
+import ppdbFlowSiapkanBerkasImg from '../../assets/images/ppdb_flow_siapkan_berkas_1797559047931.jpg';
+import ppdbFlowKumpulBerkasImg from '../../assets/images/ppdb_flow_kumpul_berkas_1797559048473.jpg';
+import ppdbFlowDaftarUlangImg from '../../assets/images/ppdb_flow_daftar_ulang_1797559050810.jpg';
+
+const PPDB_REGISTRATION_FLOW = [
+  {
+    step: '01',
+    title: 'Isi Formulir (Online / Ke Sekolah)',
+    desc: 'Daftar online langsung dari HP (± 2 menit), atau datang ke Sekretariat Sekolah untuk dibantu Panitia.',
+    image: ppdbFlowIsiFormImg,
+    alt: 'Ilustrasi mengisi formulir PPDB secara online atau datang langsung ke loket sekolah',
+  },
+  {
+    step: '02',
+    title: 'Siapkan Kelengkapan Berkas',
+    desc: 'Siapkan fotokopi Ijazah/SKL, Kartu Keluarga (KK), Akta Kelahiran, pas foto 3x4, dan bukti pendaftaran.',
+    image: ppdbFlowSiapkanBerkasImg,
+    alt: 'Ilustrasi siswa menyiapkan kelengkapan berkas pendaftaran PPDB',
+  },
+  {
+    step: '03',
+    title: 'Pengumpulan Berkas ke Sekolah',
+    desc: 'Serahkan berkas fisik ke Loket Panitia PPDB. Belum sempat cetak PDF? Panitia siap mencetakkan gratis.',
+    image: ppdbFlowKumpulBerkasImg,
+    alt: 'Ilustrasi siswa menyerahkan berkas pendaftaran kepada panitia PPDB sekolah',
+  },
+  {
+    step: '04',
+    title: 'Daftar Ulang & Resmi Terdaftar',
+    desc: 'Verifikasi & daftar ulang bersama orang tua/wali untuk pengukuran seragam serta aktivasi siswa baru.',
+    image: ppdbFlowDaftarUlangImg,
+    alt: 'Ilustrasi siswa menerima kartu penerimaan resmi dan seragam setelah daftar ulang',
+  },
+];
 
 const MAJOR_DESCRIPTIONS = {
   TKR: 'Belajar perawatan mesin, kelistrikan, dan servis mobil modern bersama teknisi berpengalaman.',
@@ -272,8 +311,12 @@ export default function PPDBPage() {
   const [confirmReset, setConfirmReset] = useState(false);
 
   const [refreshingChallenge, setRefreshingChallenge] = useState(false);
+  const [showTutorialModal, setShowTutorialModal] = useState(false);
+  const [showPreFormFloatingDock, setShowPreFormFloatingDock] = useState(false);
 
   const wizardTopRef = useRef(null);
+  const announcementCardRef = useRef(null);
+  const bottomCtaBandRef = useRef(null);
   const autoDownloadTimerRef = useRef(null);
 
   const loadConfig = async () => {
@@ -320,6 +363,43 @@ export default function PPDBPage() {
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [submittedPacket, hasSavedPacket]);
+
+  // Show flying action dock automatically once user scrolls into the PPDB announcement
+  useEffect(() => {
+    if (loadingConfig || showRegistrationForm || submittedPacket || config?.ppdbOpen === false) {
+      setShowPreFormFloatingDock(false);
+      return undefined;
+    }
+
+    const evaluateFloatingDock = () => {
+      const announcementEl = announcementCardRef.current;
+      if (!announcementEl) {
+        setShowPreFormFloatingDock(false);
+        return;
+      }
+      const announcementRect = announcementEl.getBoundingClientRect();
+      const bottomCtaRect = bottomCtaBandRef.current?.getBoundingClientRect();
+
+      const scrolledIntoAnnouncement =
+        window.scrollY > 110 &&
+        announcementRect.top <= window.innerHeight * 0.72 &&
+        announcementRect.bottom > 140;
+
+      const isBottomCtaVisible = bottomCtaRect
+        ? bottomCtaRect.top < window.innerHeight - 36 && bottomCtaRect.bottom > 60
+        : false;
+
+      setShowPreFormFloatingDock(scrolledIntoAnnouncement && !isBottomCtaVisible);
+    };
+
+    evaluateFloatingDock();
+    window.addEventListener('scroll', evaluateFloatingDock, { passive: true });
+    window.addEventListener('resize', evaluateFloatingDock, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', evaluateFloatingDock);
+      window.removeEventListener('resize', evaluateFloatingDock);
+    };
+  }, [loadingConfig, showRegistrationForm, submittedPacket, config?.ppdbOpen]);
 
   const majorsList = useMemo(() => {
     const map = config?.ppdbFeesByMajor || {
@@ -537,6 +617,14 @@ export default function PPDBPage() {
     config?.ppdbContactWhatsapp || '085225678900',
     'Halo Panitia PPDB SMK Muhammadiyah 04 Bangsri, saya ingin bertanya tentang pendaftaran siswa baru.'
   );
+
+  const tutorialLinks = getConfiguredTutorialLinks(config?.ppdbTutorialVideos);
+  const singleTutorialLink = tutorialLinks.length === 1 ? tutorialLinks[0] : null;
+
+  const openRegistrationForm = () => {
+    setShowRegistrationForm(true);
+    setTimeout(scrollToWizardTop, 40);
+  };
 
   // ============================================================
   // VIEW 1: SUCCESS SCREEN WITH AUTO-DOWNLOAD PDF & ONE-TIME QR
@@ -955,6 +1043,7 @@ export default function PPDBPage() {
         ) : !showRegistrationForm ? (
           /* ── PRE-FORM OFFICIAL ANNOUNCEMENT, WAVES & REQUIRED DOCUMENTS ── */
           <div
+            ref={announcementCardRef}
             style={{
               background: '#FFFFFF',
               border: '1px solid #CBD5E1',
@@ -999,6 +1088,110 @@ export default function PPDBPage() {
                 gap: '28px',
               }}
             >
+              {/* 0. Alur Pendaftaran Visual (4 Langkah Mudah) */}
+              <div>
+                <div style={{ marginBottom: '12px' }}>
+                  <div
+                    style={{
+                      color: '#0F254A',
+                      fontWeight: 800,
+                      fontSize: '1.04rem',
+                      marginBottom: '4px',
+                    }}
+                  >
+                    Alur Pendaftaran SPMB / PPDB (4 Langkah Mudah)
+                  </div>
+                  <p style={{ margin: 0, fontSize: '0.84rem', color: '#475569', lineHeight: 1.55 }}>
+                    Ikuti 4 langkah singkat berikut agar proses pendaftaranmu berjalan lancar dari awal hingga resmi diterima:
+                  </p>
+                </div>
+
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 270px), 1fr))',
+                    gap: '14px',
+                  }}
+                >
+                  {PPDB_REGISTRATION_FLOW.map((item) => (
+                    <div
+                      key={item.step}
+                      style={{
+                        border: '1px solid #DBEAFE',
+                        borderRadius: '14px',
+                        background: '#FFFFFF',
+                        overflow: 'hidden',
+                        display: 'flex',
+                        flexDirection: 'column',
+                      }}
+                    >
+                      <div
+                        style={{
+                          background: '#FFFFFF',
+                          borderBottom: '1px solid #EFF6FF',
+                          padding: '12px 12px 8px',
+                          display: 'flex',
+                          justifyContent: 'center',
+                          alignItems: 'center',
+                          aspectRatio: '4 / 3',
+                        }}
+                      >
+                        <img
+                          src={item.image}
+                          alt={item.alt}
+                          referrerPolicy="no-referrer"
+                          loading="lazy"
+                          style={{
+                            width: '100%',
+                            height: '100%',
+                            objectFit: 'contain',
+                            display: 'block',
+                          }}
+                        />
+                      </div>
+                      <div style={{ padding: '14px 16px', flex: 1, background: '#F8FAFF' }}>
+                        <div
+                          style={{
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: '6px',
+                            fontSize: '0.72rem',
+                            fontWeight: 800,
+                            letterSpacing: '0.06em',
+                            textTransform: 'uppercase',
+                            color: '#1D4ED8',
+                            marginBottom: '5px',
+                          }}
+                        >
+                          <span style={{ fontFamily: 'var(--font-mono)' }}>Langkah {item.step}</span>
+                        </div>
+                        <div
+                          style={{
+                            fontSize: '0.95rem',
+                            fontWeight: 800,
+                            color: '#0F254A',
+                            lineHeight: 1.35,
+                            marginBottom: '5px',
+                          }}
+                        >
+                          {item.title}
+                        </div>
+                        <p
+                          style={{
+                            margin: 0,
+                            fontSize: '0.83rem',
+                            color: '#475569',
+                            lineHeight: 1.55,
+                          }}
+                        >
+                          {item.desc}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
               {/* 1. Jadwal Gelombang Pendaftaran */}
               <div>
                 <div
@@ -1336,6 +1529,7 @@ export default function PPDBPage() {
 
               {/* HIGHLIGHTED CTA BAND: PENDAFTARAN ISI FORM DI BAWAH PENGUMUMAN */}
               <div
+                ref={bottomCtaBandRef}
                 style={{
                   background: 'linear-gradient(135deg, #0F254A 0%, #1D4ED8 100%)',
                   borderRadius: '14px',
@@ -1377,33 +1571,83 @@ export default function PPDBPage() {
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowRegistrationForm(true);
-                    setTimeout(scrollToWizardTop, 40);
-                  }}
-                  style={{
-                    minHeight: '54px',
-                    padding: '0 26px',
-                    borderRadius: '12px',
-                    background: '#FFFFFF',
-                    color: '#0F254A',
-                    border: '2px solid #FFFFFF',
-                    fontSize: '0.96rem',
-                    fontWeight: 800,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '10px',
-                    cursor: 'pointer',
-                    boxShadow: '0 6px 16px rgba(15, 23, 42, 0.22)',
-                    flexShrink: 0,
-                  }}
-                >
-                  <span>Isi Formulir Pendaftaran</span>
-                  <ArrowRightIcon />
-                </button>
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '10px' }}>
+                  {singleTutorialLink ? (
+                    <a
+                      href={singleTutorialLink.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{
+                        minHeight: '50px',
+                        padding: '0 18px',
+                        borderRadius: '12px',
+                        background: 'rgba(255, 255, 255, 0.12)',
+                        color: '#FFFFFF',
+                        border: '1.5px solid rgba(255, 255, 255, 0.4)',
+                        fontSize: '0.9rem',
+                        fontWeight: 700,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '8px',
+                        textDecoration: 'none',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <PlayCircleIcon size={18} />
+                      <span>Lihat Tutorial</span>
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowTutorialModal(true)}
+                      style={{
+                        minHeight: '50px',
+                        padding: '0 18px',
+                        borderRadius: '12px',
+                        background: 'rgba(255, 255, 255, 0.12)',
+                        color: '#FFFFFF',
+                        border: '1.5px solid rgba(255, 255, 255, 0.4)',
+                        fontSize: '0.9rem',
+                        fontWeight: 700,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: '8px',
+                        cursor: 'pointer',
+                        flexShrink: 0,
+                      }}
+                    >
+                      <PlayCircleIcon size={18} />
+                      <span>Lihat Tutorial</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={openRegistrationForm}
+                    style={{
+                      minHeight: '54px',
+                      padding: '0 26px',
+                      borderRadius: '12px',
+                      background: '#FFFFFF',
+                      color: '#0F254A',
+                      border: '2px solid #FFFFFF',
+                      fontSize: '0.96rem',
+                      fontWeight: 800,
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '10px',
+                      cursor: 'pointer',
+                      boxShadow: '0 6px 16px rgba(15, 23, 42, 0.22)',
+                      flexShrink: 0,
+                    }}
+                  >
+                    <span>Isi Formulir Pendaftaran</span>
+                    <ArrowRightIcon />
+                  </button>
+                </div>
               </div>
             </div>
           </div>
@@ -2066,6 +2310,180 @@ export default function PPDBPage() {
           </div>
         )}
       </div>
+
+      {/* FLYING DOCK: Muncul otomatis saat scroll ke Pengumuman PPDB */}
+      {!loadingConfig && !showRegistrationForm && config?.ppdbOpen !== false && showPreFormFloatingDock && (
+        <div
+          className="ppdb-no-print"
+          role="region"
+          aria-label="Aksi Cepat Pendaftaran PPDB"
+          style={{
+            position: 'fixed',
+            bottom: 'max(16px, env(safe-area-inset-bottom))',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 250,
+            width: 'max-content',
+            maxWidth: 'calc(100vw - 24px)',
+            background: 'rgba(255, 255, 255, 0.96)',
+            backdropFilter: 'blur(12px)',
+            WebkitBackdropFilter: 'blur(12px)',
+            border: '1px solid #CBD5E1',
+            borderRadius: '16px',
+            padding: '8px',
+            boxShadow: '0 16px 38px -10px rgba(15, 37, 74, 0.28)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+          }}
+        >
+          {singleTutorialLink ? (
+            <a
+              href={singleTutorialLink.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                minHeight: '44px',
+                padding: '0 14px',
+                borderRadius: '11px',
+                background: '#EFF6FF',
+                color: '#1D4ED8',
+                border: '1px solid #BFDBFE',
+                fontSize: '0.86rem',
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '6px',
+                textDecoration: 'none',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <PlayCircleIcon size={17} />
+              <span>Tutorial</span>
+            </a>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setShowTutorialModal(true)}
+              style={{
+                minHeight: '44px',
+                padding: '0 14px',
+                borderRadius: '11px',
+                background: '#EFF6FF',
+                color: '#1D4ED8',
+                border: '1px solid #BFDBFE',
+                fontSize: '0.86rem',
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '6px',
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <PlayCircleIcon size={17} />
+              <span>Tutorial</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={openRegistrationForm}
+            style={{
+              minHeight: '44px',
+              padding: '0 18px',
+              borderRadius: '11px',
+              background: '#1D4ED8',
+              color: '#FFFFFF',
+              border: '1px solid #1D4ED8',
+              fontSize: '0.88rem',
+              fontWeight: 800,
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '8px',
+              cursor: 'pointer',
+              boxShadow: '0 6px 16px -6px rgba(29, 78, 216, 0.7)',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <span>Isi Formulir</span>
+            <ArrowRightIcon />
+          </button>
+        </div>
+      )}
+
+      {/* FLYING TUTORIAL PILL: Saat sedang mengisi form Step 1-4 */}
+      {!loadingConfig && showRegistrationForm && config?.ppdbOpen !== false && (
+        <div
+          className="ppdb-no-print"
+          style={{
+            position: 'fixed',
+            right: '16px',
+            bottom: 'max(16px, env(safe-area-inset-bottom))',
+            zIndex: 250,
+          }}
+        >
+          {singleTutorialLink ? (
+            <a
+              href={singleTutorialLink.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                minHeight: '44px',
+                padding: '0 15px',
+                borderRadius: '999px',
+                background: 'rgba(15, 37, 74, 0.94)',
+                color: '#FFFFFF',
+                border: '1px solid rgba(255, 255, 255, 0.2)',
+                fontSize: '0.84rem',
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '7px',
+                textDecoration: 'none',
+                boxShadow: '0 12px 26px -8px rgba(15, 23, 42, 0.45)',
+              }}
+            >
+              <PlayCircleIcon size={17} />
+              <span>Tutorial Video</span>
+            </a>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setShowTutorialModal(true)}
+              style={{
+                minHeight: '44px',
+                padding: '0 15px',
+                borderRadius: '999px',
+                background: 'rgba(15, 37, 74, 0.94)',
+                color: '#FFFFFF',
+                border: '1px solid rgba(255, 255, 255, 0.2)',
+                fontSize: '0.84rem',
+                fontWeight: 700,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '7px',
+                cursor: 'pointer',
+                boxShadow: '0 12px 26px -8px rgba(15, 23, 42, 0.45)',
+              }}
+            >
+              <PlayCircleIcon size={17} />
+              <span>Tutorial Video</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      <PpdbTutorialModal
+        isOpen={showTutorialModal}
+        onClose={() => setShowTutorialModal(false)}
+        tutorialVideos={config?.ppdbTutorialVideos}
+        contactWhatsapp={config?.ppdbContactWhatsapp}
+        onStartForm={showRegistrationForm ? null : openRegistrationForm}
+      />
     </div>
   );
 }
