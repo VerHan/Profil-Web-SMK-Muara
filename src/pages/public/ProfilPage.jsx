@@ -271,7 +271,7 @@ export default function ProfilPage() {
               }}
             >
               <img
-                src="/images/gedung_sekolah.jpg"
+                src="/assets/aistudio/Gemini_Generated_Image_59ca08f6.jpeg"
                 alt="Gedung Kampus SMK Muhammadiyah 04 Bangsri"
                 referrerPolicy="no-referrer"
                 style={{
