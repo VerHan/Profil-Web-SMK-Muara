@@ -9,7 +9,7 @@ import { jsPDF } from 'jspdf';
 import QRCode from 'qrcode';
 import { SCHOOL_INFO } from '../config/constants';
 
-const SCHOOL_LOGO_URL = '/assets/aistudio/logo_smk.jpg_5686cd19.jpeg';
+const SCHOOL_LOGO_URL = '/assets/aistudio/Cara_Presentasi_cd09584d.png';
 
 export function formatRupiah(amount) {
   const num = Number(amount) || 0;
@@ -95,6 +95,8 @@ function loadImageAsDataUrl(src) {
         canvas.width = img.naturalWidth || 120;
         canvas.height = img.naturalHeight || 120;
         const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, 0, 0);
         resolve(canvas.toDataURL('image/jpeg', 0.92));
       } catch {

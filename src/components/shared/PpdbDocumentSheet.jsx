@@ -13,7 +13,7 @@ import {
   generatePpdbQrDataUrl,
 } from '../../utils/ppdbPacketPdf';
 
-const SCHOOL_LOGO_SRC = '/assets/aistudio/logo_smk.jpg_5686cd19.jpeg';
+const SCHOOL_LOGO_SRC = '/assets/aistudio/Cara_Presentasi_cd09584d.png';
 
 export default function PpdbDocumentSheet({
   record,

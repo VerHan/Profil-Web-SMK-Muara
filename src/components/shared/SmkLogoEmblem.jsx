@@ -6,7 +6,7 @@
 
 import { useState } from 'react';
 
-export const SMK_OFFICIAL_LOGO_URL = '/assets/aistudio/logo_smk.jpg_5686cd19.jpeg';
+export const SMK_OFFICIAL_LOGO_URL = '/assets/aistudio/Cara_Presentasi_cd09584d.png';
 
 export default function SmkLogoEmblem({
   size = 'md',
@@ -82,7 +82,7 @@ export default function SmkLogoEmblem({
           height: '100%',
           objectFit: 'contain',
           display: 'block',
-          mixBlendMode: isDarkSurface ? 'normal' : 'multiply',
+          mixBlendMode: 'normal',
           userSelect: 'none',
         }}
       />
