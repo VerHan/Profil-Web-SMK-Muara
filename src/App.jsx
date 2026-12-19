@@ -26,6 +26,7 @@ const queryClient = new QueryClient({
 const HomePage = lazy(() => import('./pages/public/HomePage'));
 const ProfilPage = lazy(() => import('./pages/public/ProfilPage'));
 const KejuruanPage = lazy(() => import('./pages/public/KejuruanPage'));
+const KejuruanDetailPage = lazy(() => import('./pages/public/KejuruanDetailPage'));
 const BeritaPage = lazy(() => import('./pages/public/BeritaPage'));
 const BeritaDetailPage = lazy(() => import('./pages/public/BeritaDetailPage'));
 const PPDBPage = lazy(() => import('./pages/public/PPDBPage'));
@@ -60,6 +61,7 @@ export default function App() {
                   <Route path="/" element={<HomePage />} />
                   <Route path="/profil" element={<ProfilPage />} />
                   <Route path="/kejuruan" element={<KejuruanPage />} />
+                  <Route path="/kejuruan/:majorId" element={<KejuruanDetailPage />} />
                   <Route path="/berita" element={<BeritaPage />} />
                   <Route path="/berita/:id" element={<BeritaDetailPage />} />
                   <Route path="/ppdb" element={<PPDBPage />} />

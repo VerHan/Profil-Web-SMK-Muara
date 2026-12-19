@@ -209,11 +209,11 @@ export default function ProgramKeahlianSection({
                     >
                       <button
                         type="button"
-                        onClick={() => navigate('/ppdb')}
+                        onClick={() => navigate(`/kejuruan/${jurusan.id}`)}
                         className="hero-cta-primary"
                         style={{ minHeight: '44px', padding: '0 22px', fontSize: '0.88rem' }}
                       >
-                        <span>Daftar Jurusan {jurusan.shortName}</span>
+                        <span>Lihat Detail {jurusan.shortName}</span>
                         <svg
                           width="15"
                           height="15"

@@ -200,9 +200,34 @@ export async function downloadPpdbPacketPdf({
 
   y += 6;
 
+  const parentSummaryParts = [
+    record.fatherName ? `Ayah: ${record.fatherName}` : '',
+    record.motherName ? `Ibu: ${record.motherName}` : '',
+  ].filter(Boolean);
+  const parentSummary =
+    parentSummaryParts.length > 0
+      ? `${parentSummaryParts.join(' / ')}${record.guardianJob ? ` (${record.guardianJob})` : ''}`
+      : record.guardianJob || '';
+
+  const achievementSummary =
+    record.track === 'Prestasi' && (record.achievementTitle || record.achievementLevel)
+      ? `${record.achievementLevel ? `[${record.achievementLevel}] ` : ''}${record.achievementTitle || '-'}`
+      : '';
+
+  const metaRows = [
+    ['Nama Lengkap', record.name || '-'],
+    ['Program Keahlian', `${record.majorChoice || '-'}${record.majorName ? ` — ${record.majorName}` : ''}`],
+    ['Jalur / Sumber', `${record.track || 'Reguler'} (${record.source || 'Online'})`],
+    ['Asal Sekolah', record.schoolOrigin || '-'],
+    ...(parentSummary ? [['Orang Tua / Wali', parentSummary]] : []),
+    ...(achievementSummary ? [['Prestasi', achievementSummary]] : []),
+    ['No. WA Siswa / Ortu', `${record.phoneStudent || '-'} / ${record.phoneParent || '-'}`],
+    ['Tanggal Daftar', formatIndonesianDate(record.timestamp)],
+  ];
+
   // --- BAGIAN 1: DATA PENDAFTAR + QR VERIFIKASI ---
   const cardTop = y;
-  const cardHeight = 46;
+  const cardHeight = Math.max(46, 20 + metaRows.length * 4.4 + 2);
   doc.setFillColor(248, 250, 252);
   doc.setDrawColor(219, 234, 254);
   doc.setLineWidth(0.35);
@@ -210,7 +235,7 @@ export async function downloadPpdbPacketPdf({
 
   const qrSize = 31;
   const qrX = pageWidth - marginX - qrSize - 5;
-  const qrY = cardTop + 5;
+  const qrY = cardTop + Math.max(5, (cardHeight - qrSize - 5) / 2);
   if (qrDataUrl) {
     try {
       doc.setFillColor(255, 255, 255);
@@ -236,15 +261,6 @@ export async function downloadPpdbPacketPdf({
   doc.setFontSize(13);
   doc.setTextColor(15, 37, 74);
   doc.text(String(record.regNumber || '-'), infoX, cardTop + 12.2);
-
-  const metaRows = [
-    ['Nama Lengkap', record.name || '-'],
-    ['Program Keahlian', `${record.majorChoice || '-'}${record.majorName ? ` — ${record.majorName}` : ''}`],
-    ['Jalur / Sumber', `${record.track || 'Reguler'} (${record.source || 'Online'})`],
-    ['Asal Sekolah', record.schoolOrigin || '-'],
-    ['No. WA Siswa / Ortu', `${record.phoneStudent || '-'} / ${record.phoneParent || '-'}`],
-    ['Tanggal Daftar', formatIndonesianDate(record.timestamp)],
-  ];
 
   let rowY = cardTop + 18;
   doc.setFontSize(8.3);

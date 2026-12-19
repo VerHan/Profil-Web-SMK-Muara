@@ -292,10 +292,7 @@ export default function ProfilPage() {
                   color: '#FFFFFF',
                 }}
               >
-                <div style={{ fontSize: '0.78rem', fontWeight: 600, color: '#BFDBFE' }}>
-                  Kampus Pusat Keunggulan · Est. 1997
-                </div>
-                <div style={{ fontSize: '1.05rem', fontWeight: 700, marginTop: '2px' }}>
+                <div style={{ fontSize: '1.05rem', fontWeight: 700 }}>
                   {SCHOOL_INFO.name}
                 </div>
               </div>

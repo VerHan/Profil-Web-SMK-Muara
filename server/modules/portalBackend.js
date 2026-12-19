@@ -639,7 +639,15 @@ export function createPortalRouter({ prisma = null, seedUsersOverride = null } =
       address: clean.address,
       track: clean.track,
       status: VALID_PPDB_STATUSES.has(req.body?.status) ? req.body.status : 'Diterima',
-      notes: encodePpdbNotesWithSource(clean.notes, 'Offline'),
+      notes: encodePpdbNotesWithSource('', 'Offline', {
+        fatherName: clean.fatherName,
+        motherName: clean.motherName,
+        guardianJob: clean.guardianJob,
+        achievementTitle: clean.achievementTitle,
+        achievementLevel: clean.achievementLevel,
+        achievementProof: clean.achievementProof,
+        freeNotes: clean.notes,
+      }),
     };
     const created = prisma
       ? await prisma.ppdbRegistration.create({ data: payload })
@@ -717,7 +725,15 @@ export function createPortalRouter({ prisma = null, seedUsersOverride = null } =
       address: clean.address,
       track: clean.track,
       status: 'Menunggu Verifikasi',
-      notes: encodePpdbNotesWithSource('', 'Online'),
+      notes: encodePpdbNotesWithSource('', 'Online', {
+        fatherName: clean.fatherName,
+        motherName: clean.motherName,
+        guardianJob: clean.guardianJob,
+        achievementTitle: clean.achievementTitle,
+        achievementLevel: clean.achievementLevel,
+        achievementProof: clean.achievementProof,
+        freeNotes: clean.notes,
+      }),
     };
     const created = prisma
       ? await prisma.ppdbRegistration.create({ data: payload })
@@ -775,7 +791,18 @@ export function createPortalRouter({ prisma = null, seedUsersOverride = null } =
       : memoryPpdb.find((p) => p.id === req.params.id);
     if (!existing) return res.status(404).json({ success: false, error: 'Data pendaftar tidak ditemukan.' });
     const decodedExisting = decodePpdbRecord(existing);
-    const nextNotes = notes !== undefined ? encodePpdbNotesWithSource(notes, decodedExisting.source) : existing.notes;
+    const nextNotes =
+      notes !== undefined
+        ? encodePpdbNotesWithSource('', decodedExisting.source, {
+            fatherName: decodedExisting.fatherName,
+            motherName: decodedExisting.motherName,
+            guardianJob: decodedExisting.guardianJob,
+            achievementTitle: decodedExisting.achievementTitle,
+            achievementLevel: decodedExisting.achievementLevel,
+            achievementProof: decodedExisting.achievementProof,
+            freeNotes: notes,
+          })
+        : existing.notes;
     if (prisma) {
       const updated = await prisma.ppdbRegistration.update({
         where: { id: req.params.id },
@@ -795,15 +822,56 @@ export function createPortalRouter({ prisma = null, seedUsersOverride = null } =
     if (!existing) return res.status(404).json({ success: false, error: 'Data pendaftar tidak ditemukan.' });
     const body = req.body || {};
     const decodedExisting = decodePpdbRecord(existing);
+    const nextTrack = body.track !== undefined ? normalizeTrack(body.track) : decodedExisting.track;
+    const hasMetaChange =
+      body.notes !== undefined ||
+      body.fatherName !== undefined ||
+      body.motherName !== undefined ||
+      body.guardianJob !== undefined ||
+      body.achievementTitle !== undefined ||
+      body.achievementLevel !== undefined ||
+      body.achievementProof !== undefined ||
+      (body.track !== undefined && nextTrack !== 'Prestasi');
+
+    const nextNotes = hasMetaChange
+      ? encodePpdbNotesWithSource('', decodedExisting.source, {
+          fatherName: body.fatherName !== undefined ? body.fatherName : decodedExisting.fatherName,
+          motherName: body.motherName !== undefined ? body.motherName : decodedExisting.motherName,
+          guardianJob: body.guardianJob !== undefined ? body.guardianJob : decodedExisting.guardianJob,
+          achievementTitle:
+            nextTrack === 'Prestasi'
+              ? body.achievementTitle !== undefined
+                ? body.achievementTitle
+                : decodedExisting.achievementTitle
+              : '',
+          achievementLevel:
+            nextTrack === 'Prestasi'
+              ? body.achievementLevel !== undefined
+                ? body.achievementLevel
+                : decodedExisting.achievementLevel
+              : '',
+          achievementProof:
+            nextTrack === 'Prestasi'
+              ? body.achievementProof !== undefined
+                ? body.achievementProof
+                : decodedExisting.achievementProof
+              : '',
+          freeNotes: body.notes !== undefined ? body.notes : decodedExisting.notes,
+        })
+      : existing.notes;
+
     const patch = {
       status: body.status !== undefined && VALID_PPDB_STATUSES.has(body.status) ? body.status : existing.status,
-      notes: body.notes !== undefined ? encodePpdbNotesWithSource(body.notes, decodedExisting.source) : existing.notes,
+      notes: nextNotes,
       ...(body.name && String(body.name).trim().length >= 3 ? { name: String(body.name).trim().slice(0, 100) } : {}),
       ...(body.gender ? { gender: String(body.gender).toUpperCase() === 'P' ? 'P' : 'L' } : {}),
       ...(body.schoolOrigin ? { schoolOrigin: String(body.schoolOrigin).trim().slice(0, 120) } : {}),
       ...(body.majorChoice ? { majorChoice: normalizeMajorCode(body.majorChoice) } : {}),
-      ...(body.track ? { track: normalizeTrack(body.track) } : {}),
+      ...(body.track !== undefined ? { track: nextTrack } : {}),
       ...(body.phoneStudent ? { phoneStudent: normalizeIndonesianPhone(body.phoneStudent) || existing.phoneStudent } : {}),
+      ...(body.phoneParent !== undefined
+        ? { phoneParent: normalizeIndonesianPhone(body.phoneParent) || '-' }
+        : {}),
       ...(body.address ? { address: String(body.address).trim().slice(0, 260) } : {}),
     };
     if (prisma) {

@@ -236,12 +236,18 @@ export function toBridgeAcceptedPpdbDto(rawRecord) {
     schoolOrigin: decoded.schoolOrigin || '-',
     majorChoice: decoded.majorChoice,
     track: decoded.track || 'Reguler',
+    fatherName: decoded.fatherName || '',
+    motherName: decoded.motherName || '',
+    guardianJob: decoded.guardianJob || '',
+    achievementTitle: decoded.achievementTitle || '',
+    achievementLevel: decoded.achievementLevel || '',
+    achievementProof: decoded.achievementProof || '',
     phoneStudent: decoded.phoneStudent || '',
     phoneParent: decoded.phoneParent || '',
     address: decoded.address || '',
     status: decoded.status,
     source: decoded.source || 'Online',
-    createdAt: decoded.createdAt || null,
+    createdAt: decoded.timestamp || decoded.createdAt || null,
   };
 }
 

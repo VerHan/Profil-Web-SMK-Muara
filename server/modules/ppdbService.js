@@ -7,7 +7,9 @@ import crypto from 'crypto';
 import { getSessionSecret } from '../authUtils.js';
 
 export const ALLOWED_PPDB_MAJORS = ['TKR', 'TSM', 'TITL', 'DKV'];
-export const ALLOWED_PPDB_TRACKS = ['Reguler', 'Prestasi', 'Kemitraan'];
+export const ALLOWED_PPDB_TRACKS = ['Reguler', 'Prestasi'];
+export const LEGACY_PPDB_TRACKS = ['Reguler', 'Prestasi', 'Kemitraan', 'Beasiswa'];
+export const ACHIEVEMENT_LEVELS = ['Sekolah', 'Kecamatan', 'Kabupaten', 'Provinsi', 'Nasional'];
 export const VALID_PPDB_STATUSES = new Set([
   'Menunggu Verifikasi',
   'Diterima',
@@ -51,7 +53,7 @@ export const DEFAULT_PPDB_CONFIG = {
       id: 'wave-2',
       name: 'Gelombang 2 (Reguler)',
       dateRange: '1 April – 30 Juni 2026',
-      note: 'Pendaftaran jalur reguler, prestasi akademik/non-akademik, dan kemitraan.',
+      note: 'Pendaftaran jalur reguler dan prestasi akademik/non-akademik.',
       status: 'segera',
     },
     {
@@ -262,10 +264,176 @@ export function normalizeMajorCode(raw) {
   return ALLOWED_PPDB_MAJORS.includes(upper) ? upper : 'TKR';
 }
 
-export function normalizeTrack(raw) {
+export function normalizeTrack(raw, { allowLegacy = false } = {}) {
   const str = String(raw || '').trim();
-  const match = ALLOWED_PPDB_TRACKS.find((t) => t.toLowerCase() === str.toLowerCase());
+  const list = allowLegacy ? LEGACY_PPDB_TRACKS : ALLOWED_PPDB_TRACKS;
+  const match = list.find((t) => t.toLowerCase() === str.toLowerCase());
   return match || 'Reguler';
+}
+
+export function normalizeAchievementLevel(raw) {
+  const str = String(raw || '').trim();
+  const match = ACHIEVEMENT_LEVELS.find((lvl) => lvl.toLowerCase() === str.toLowerCase());
+  return match || '';
+}
+
+function sanitizePipeValue(raw, maxLen = 160) {
+  return String(raw || '')
+    .replace(/\|/g, '/')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, maxLen);
+}
+
+function sanitizeProofValue(raw, maxLen = 300) {
+  const cleaned = sanitizePipeValue(raw, maxLen);
+  if (!cleaned) return '';
+  if (/^(javascript|data|vbscript):/i.test(cleaned)) {
+    return '';
+  }
+  return cleaned;
+}
+
+/**
+ * Parses human-readable structured metadata stored in the existing `notes` column
+ * of PpdbRegistration (zero breaking DB migration on Supabase/PostgreSQL).
+ */
+export function parsePpdbNotesMeta(rawNotes = '') {
+  const raw = String(rawNotes || '').trim();
+  const isOffline = raw.startsWith(OFFLINE_MARKER);
+  const withoutMarker = raw.replace(/^\[LOKET_OFFLINE\]\s*/i, '').trim();
+
+  const meta = {
+    isOffline,
+    fatherName: '',
+    motherName: '',
+    guardianJob: '',
+    achievementTitle: '',
+    achievementLevel: '',
+    achievementProof: '',
+    notes: '',
+  };
+
+  if (!withoutMarker) return meta;
+
+  const freeParts = [];
+  const segments = withoutMarker.split(/\s*\|\s*/);
+
+  for (const segment of segments) {
+    const part = segment.trim();
+    if (!part) continue;
+
+    let match = part.match(/^Nama Ayah:\s*(.*)$/i);
+    if (match) {
+      meta.fatherName = sanitizePipeValue(match[1], 100);
+      continue;
+    }
+
+    match = part.match(/^Nama Ibu:\s*(.*)$/i);
+    if (match) {
+      meta.motherName = sanitizePipeValue(match[1], 100);
+      continue;
+    }
+
+    match = part.match(/^Pekerjaan Wali:\s*(.*)$/i);
+    if (match) {
+      meta.guardianJob = sanitizePipeValue(match[1], 100);
+      continue;
+    }
+
+    match = part.match(/^Prestasi\s*\(([^)]*)\):\s*(.*)$/i);
+    if (match) {
+      meta.achievementLevel = normalizeAchievementLevel(match[1]) || sanitizePipeValue(match[1], 40);
+      meta.achievementTitle = sanitizePipeValue(match[2], 180);
+      continue;
+    }
+
+    match = part.match(/^Prestasi:\s*(.*)$/i);
+    if (match) {
+      meta.achievementTitle = sanitizePipeValue(match[1], 180);
+      continue;
+    }
+
+    match = part.match(/^(?:Bukti\/Link Piagam|Bukti Piagam):\s*(.*)$/i);
+    if (match) {
+      meta.achievementProof = sanitizeProofValue(match[1], 300);
+      continue;
+    }
+
+    match = part.match(/^Catatan Panitia:\s*(.*)$/i);
+    if (match) {
+      const noteText = sanitizePipeValue(match[1], 400);
+      if (noteText) freeParts.push(noteText);
+      continue;
+    }
+
+    freeParts.push(part);
+  }
+
+  meta.notes = freeParts.join(' | ').trim().slice(0, 400);
+  return meta;
+}
+
+/**
+ * Serializes structured PPDB fields into the existing `notes` column while staying
+ * human-readable inside Supabase Table Editor and backward-compatible with [LOKET_OFFLINE].
+ */
+export function encodePpdbNotesWithSource(cleanNotes = '', source = 'Online', meta = {}) {
+  const parsedFromNotes = parsePpdbNotesMeta(cleanNotes);
+  const src = String(source || '').toLowerCase() === 'offline' || parsedFromNotes.isOffline ? 'offline' : 'online';
+
+  const fatherName = sanitizePipeValue(
+    meta.fatherName !== undefined ? meta.fatherName : parsedFromNotes.fatherName,
+    100
+  );
+  const motherName = sanitizePipeValue(
+    meta.motherName !== undefined ? meta.motherName : parsedFromNotes.motherName,
+    100
+  );
+  const guardianJob = sanitizePipeValue(
+    meta.guardianJob !== undefined ? meta.guardianJob : parsedFromNotes.guardianJob,
+    100
+  );
+  const achievementTitle = sanitizePipeValue(
+    meta.achievementTitle !== undefined ? meta.achievementTitle : parsedFromNotes.achievementTitle,
+    180
+  );
+  const achievementLevel =
+    normalizeAchievementLevel(
+      meta.achievementLevel !== undefined ? meta.achievementLevel : parsedFromNotes.achievementLevel
+    ) ||
+    sanitizePipeValue(
+      meta.achievementLevel !== undefined ? meta.achievementLevel : parsedFromNotes.achievementLevel,
+      40
+    );
+  const achievementProof = sanitizeProofValue(
+    meta.achievementProof !== undefined ? meta.achievementProof : parsedFromNotes.achievementProof,
+    300
+  );
+  const freeNote = sanitizePipeValue(
+    meta.freeNotes !== undefined ? meta.freeNotes : parsedFromNotes.notes,
+    400
+  );
+
+  const parts = [];
+  if (fatherName) parts.push(`Nama Ayah: ${fatherName}`);
+  if (motherName) parts.push(`Nama Ibu: ${motherName}`);
+  if (guardianJob) parts.push(`Pekerjaan Wali: ${guardianJob}`);
+  if (achievementTitle) {
+    parts.push(
+      achievementLevel
+        ? `Prestasi (${achievementLevel}): ${achievementTitle}`
+        : `Prestasi: ${achievementTitle}`
+    );
+  }
+  if (achievementProof) parts.push(`Bukti/Link Piagam: ${achievementProof}`);
+  if (freeNote) parts.push(`Catatan Panitia: ${freeNote}`);
+
+  const body = parts.join(' | ');
+  if (src === 'offline') {
+    return body ? `${OFFLINE_MARKER} ${body}` : OFFLINE_MARKER;
+  }
+  return body || null;
 }
 
 /**
@@ -288,7 +456,11 @@ export function validatePpdbSubmission(body = {}, { isOfflineAdmin = false } = {
     return { valid: false, status: 400, error: 'Nama lengkap siswa harus diisi antara 3 sampai 100 huruf.' };
   }
 
-  const gender = String(body.gender || 'L').trim().toUpperCase() === 'P' ? 'P' : 'L';
+  const rawGender = String(body.gender || '').trim().toUpperCase();
+  if (!isOfflineAdmin && rawGender !== 'L' && rawGender !== 'P') {
+    return { valid: false, status: 400, error: 'Silakan pilih jenis kelamin (Laki-laki atau Perempuan).' };
+  }
+  const gender = rawGender === 'P' ? 'P' : 'L';
 
   const schoolOrigin = String(body.schoolOrigin || '').trim().replace(/\s+/g, ' ');
   if (schoolOrigin.length < 3 || schoolOrigin.length > 120) {
@@ -300,7 +472,74 @@ export function validatePpdbSubmission(body = {}, { isOfflineAdmin = false } = {
     return { valid: false, status: 400, error: 'Silakan pilih salah satu jurusan yang tersedia (TKR, TSM, TITL, atau DKV).' };
   }
 
-  const track = normalizeTrack(body.track);
+  const rawTrack = String(body.track || '').trim();
+  const matchedTrack = ALLOWED_PPDB_TRACKS.find((t) => t.toLowerCase() === rawTrack.toLowerCase());
+  if (!isOfflineAdmin && !matchedTrack) {
+    return { valid: false, status: 400, error: 'Silakan pilih jalur pendaftaran (Reguler atau Prestasi).' };
+  }
+  const track = matchedTrack || 'Reguler';
+
+  const parsedFallback = parsePpdbNotesMeta(body.notes || '');
+  const fatherName = sanitizePipeValue(
+    body.fatherName !== undefined ? body.fatherName : parsedFallback.fatherName,
+    100
+  );
+  const motherName = sanitizePipeValue(
+    body.motherName !== undefined ? body.motherName : parsedFallback.motherName,
+    100
+  );
+  const guardianJob = sanitizePipeValue(
+    body.guardianJob !== undefined ? body.guardianJob : parsedFallback.guardianJob,
+    100
+  );
+
+  if (!isOfflineAdmin) {
+    if (fatherName.length < 2) {
+      return { valid: false, status: 400, error: 'Nama ayah kandung / wali wajib diisi (minimal 2 huruf).' };
+    }
+    if (motherName.length < 2) {
+      return { valid: false, status: 400, error: 'Nama ibu kandung / wali wajib diisi (minimal 2 huruf).' };
+    }
+    if (guardianJob.length < 2) {
+      return { valid: false, status: 400, error: 'Pekerjaan orang tua / wali wajib diisi (minimal 2 huruf).' };
+    }
+  }
+
+  let achievementTitle = '';
+  let achievementLevel = '';
+  let achievementProof = '';
+  if (track === 'Prestasi') {
+    achievementTitle = sanitizePipeValue(
+      body.achievementTitle !== undefined ? body.achievementTitle : parsedFallback.achievementTitle,
+      180
+    );
+    const rawLevel =
+      body.achievementLevel !== undefined ? body.achievementLevel : parsedFallback.achievementLevel;
+    achievementLevel = normalizeAchievementLevel(rawLevel);
+    achievementProof = sanitizeProofValue(
+      body.achievementProof !== undefined ? body.achievementProof : parsedFallback.achievementProof,
+      300
+    );
+
+    if (!isOfflineAdmin) {
+      if (achievementTitle.length < 3) {
+        return {
+          valid: false,
+          status: 400,
+          error: 'Karena memilih jalur Prestasi, tuliskan jenis atau nama prestasi / lomba yang diraih.',
+        };
+      }
+      if (!achievementLevel) {
+        return {
+          valid: false,
+          status: 400,
+          error: 'Silakan pilih tingkat prestasi (Sekolah, Kecamatan, Kabupaten, Provinsi, atau Nasional).',
+        };
+      }
+    } else if (!achievementLevel && rawLevel) {
+      achievementLevel = sanitizePipeValue(rawLevel, 40);
+    }
+  }
 
   const phoneStudent = normalizeIndonesianPhone(body.phoneStudent);
   if (!isValidIndonesianPhone(phoneStudent)) {
@@ -338,7 +577,7 @@ export function validatePpdbSubmission(body = {}, { isOfflineAdmin = false } = {
   const nisn = rawNisn ? rawNisn.slice(0, 20) : null;
   const rawEmail = String(body.email || '').trim();
   const email = rawEmail ? rawEmail.slice(0, 120) : null;
-  const rawNotes = String(body.notes || '').trim().slice(0, 400);
+  const freeNotes = sanitizePipeValue(parsedFallback.notes, 400);
 
   return {
     valid: true,
@@ -353,7 +592,13 @@ export function validatePpdbSubmission(body = {}, { isOfflineAdmin = false } = {
       address,
       nisn,
       email,
-      notes: rawNotes,
+      fatherName,
+      motherName,
+      guardianJob,
+      achievementTitle,
+      achievementLevel,
+      achievementProof,
+      notes: freeNotes,
     },
   };
 }
@@ -374,21 +619,11 @@ export async function generateUniqueRegNumber(year, existsCheckFn) {
   return `PPDB-${safeYear}-${fallback}`;
 }
 
-export function encodePpdbNotesWithSource(cleanNotes = '', source = 'Online') {
-  const stripped = String(cleanNotes || '')
-    .replace(/^\[LOKET_OFFLINE\]\s*/i, '')
-    .trim();
-  if (String(source || '').toLowerCase() === 'offline') {
-    return stripped ? `${OFFLINE_MARKER} ${stripped}` : OFFLINE_MARKER;
-  }
-  return stripped || null;
-}
-
 export function decodePpdbRecord(record) {
   if (!record) return null;
   const rawNotes = String(record.notes || '');
-  const isOffline = rawNotes.startsWith(OFFLINE_MARKER) || String(record.source || '').toLowerCase() === 'offline';
-  const cleanNotes = rawNotes.replace(/^\[LOKET_OFFLINE\]\s*/i, '').trim();
+  const meta = parsePpdbNotesMeta(rawNotes);
+  const isOffline = meta.isOffline || String(record.source || '').toLowerCase() === 'offline';
   const ts =
     record.createdAt instanceof Date
       ? record.createdAt.toISOString()
@@ -407,9 +642,15 @@ export function decodePpdbRecord(record) {
     phoneParent: record.phoneParent || '-',
     email: record.email || '',
     address: record.address || '-',
-    track: normalizeTrack(record.track),
+    track: normalizeTrack(record.track, { allowLegacy: true }),
     status: record.status || 'Menunggu Verifikasi',
-    notes: cleanNotes,
+    fatherName: meta.fatherName || '',
+    motherName: meta.motherName || '',
+    guardianJob: meta.guardianJob || '',
+    achievementTitle: meta.achievementTitle || '',
+    achievementLevel: meta.achievementLevel || '',
+    achievementProof: meta.achievementProof || '',
+    notes: meta.notes || '',
     source: isOffline ? 'Offline' : 'Online',
     timestamp: ts,
   };

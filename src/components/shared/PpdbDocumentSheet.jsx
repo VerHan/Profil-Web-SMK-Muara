@@ -214,6 +214,32 @@ export default function PpdbDocumentSheet({
               {record.phoneStudent}
             </dd>
 
+            {(record.fatherName || record.motherName || record.guardianJob) && (
+              <>
+                <dt style={{ color: '#64748B' }}>Orang Tua / Wali</dt>
+                <dd style={{ margin: 0, color: '#0F172A' }}>
+                  {[
+                    record.fatherName ? `Ayah: ${record.fatherName}` : '',
+                    record.motherName ? `Ibu: ${record.motherName}` : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                  {record.guardianJob ? ` (${record.guardianJob})` : ''}
+                </dd>
+              </>
+            )}
+
+            {record.track === 'Prestasi' && (record.achievementTitle || record.achievementLevel) && (
+              <>
+                <dt style={{ color: '#64748B' }}>Prestasi</dt>
+                <dd style={{ margin: 0, color: '#0F172A' }}>
+                  {record.achievementLevel ? `[${record.achievementLevel}] ` : ''}
+                  {record.achievementTitle || '-'}
+                  {record.achievementProof ? ` · Bukti: ${record.achievementProof}` : ''}
+                </dd>
+              </>
+            )}
+
             <dt style={{ color: '#64748B' }}>Tanggal Daftar</dt>
             <dd style={{ margin: 0, color: '#0F172A', fontVariantNumeric: 'tabular-nums' }}>
               {formatIndonesianDate(record.timestamp)}

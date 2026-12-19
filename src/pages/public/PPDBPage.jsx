@@ -66,8 +66,9 @@ const MAJOR_DESCRIPTIONS = {
 const TRACK_OPTIONS = [
   { value: 'Reguler', label: 'Jalur Reguler', hint: 'Untuk semua lulusan SMP / MTs.' },
   { value: 'Prestasi', label: 'Jalur Prestasi', hint: 'Punya piagam lomba akademik, olahraga, atau seni.' },
-  { value: 'Beasiswa', label: 'Jalur Beasiswa / KIP', hint: 'Pemegang kartu KIP, PKH, atau surat keterangan tidak mampu.' },
 ];
+
+const ACHIEVEMENT_LEVELS = ['Sekolah', 'Kecamatan', 'Kabupaten', 'Provinsi', 'Nasional'];
 
 const WIZARD_STEPS = [
   {
@@ -75,37 +76,43 @@ const WIZARD_STEPS = [
     shortLabel: 'Jurusan',
     title: 'Pilih Program Keahlian & Jalur',
     description:
-      'Pilih jurusan yang paling kamu minati dan sesuai cita-citamu. Tidak perlu ragu, semua jurusan siap membekalimu dengan keterampilan praktik langsung!',
+      'Klik jurusan dan jalur pendaftaran yang kamu pilih. Tidak ada pilihan otomatis sebelum kamu memilih sendiri.',
   },
   {
     num: 2,
     shortLabel: 'Data Diri',
     title: 'Lengkapi Data Dirimu',
     description:
-      'Yuk tulis nama lengkap, jenis kelamin, dan sekolah asalmu dengan benar. Tenang saja, kamu belum perlu menyiapkan NIK atau NISN di tahap ini.',
+      'Isi nama lengkap, jenis kelamin, dan asal sekolahmu. Jika memilih jalur Prestasi, isi juga keterangan piagam prestasimu.',
   },
   {
     num: 3,
-    shortLabel: 'Kontak',
-    title: 'Nomor WhatsApp & Alamat Rumah',
+    shortLabel: 'Wali & Kontak',
+    title: 'Data Orang Tua / Wali & Kontak',
     description:
-      'Masukkan nomor WhatsApp yang aktif ya, agar Panitia mudah menghubungi dan mengirim info penting seputar daftar ulang untukmu dan orang tuamu.',
+      'Lengkapi nama orang tua/wali, pekerjaan, nomor WhatsApp aktif, dan alamat rumah untuk memudahkan koordinasi Panitia.',
   },
   {
     num: 4,
     shortLabel: 'Kirim',
     title: 'Cek Kembali & Kirim Pendaftaran',
     description:
-      'Satu langkah terakhir! Periksa kembali semua datamu di bawah ini supaya tidak ada yang salah ketik, lalu kirim pendaftaranmu.',
+      'Periksa kembali seluruh datamu di bawah ini supaya tidak ada yang salah ketik, lalu kirim pendaftaranmu.',
   },
 ];
 
 const INITIAL_FORM = {
   name: '',
-  gender: 'L',
+  gender: '',
   schoolOrigin: '',
-  majorChoice: 'TKR',
-  track: 'Reguler',
+  majorChoice: '',
+  track: '',
+  achievementTitle: '',
+  achievementLevel: '',
+  achievementProof: '',
+  fatherName: '',
+  motherName: '',
+  guardianJob: '',
   phoneStudent: '',
   phoneParent: '',
   address: '',
@@ -228,16 +235,7 @@ const stepDescStyle = {
 const announcementHeaderAccentStyle = {
   borderLeft: '3.5px solid #1D4ED8',
   paddingLeft: '12px',
-  marginBottom: '6px',
-};
-
-const announcementSectionOverlineStyle = {
-  fontSize: '0.72rem',
-  fontWeight: 800,
-  color: '#1D4ED8',
-  letterSpacing: '0.08em',
-  textTransform: 'uppercase',
-  marginBottom: '3px',
+  marginBottom: '14px',
 };
 
 const announcementSectionHeadingStyle = {
@@ -250,7 +248,7 @@ const announcementSectionHeadingStyle = {
 };
 
 const announcementSectionSubtitleStyle = {
-  margin: '0 0 14px',
+  margin: '4px 0 0',
   fontSize: '0.85rem',
   color: '#475569',
   lineHeight: 1.55,
@@ -261,7 +259,10 @@ const fieldLabelStyle = {
   fontSize: '0.92rem',
   fontWeight: 700,
   color: '#0F172A',
-  marginBottom: '7px',
+  lineHeight: 1.25,
+  borderLeft: '3px solid #1D4ED8',
+  paddingLeft: '9px',
+  marginBottom: '8px',
 };
 
 const fieldHintStyle = {
@@ -437,7 +438,7 @@ export default function PPDBPage() {
   }, [config]);
 
   const selectedMajor = useMemo(
-    () => majorsList.find((m) => m.code === form.majorChoice) || majorsList[0],
+    () => majorsList.find((m) => m.code === form.majorChoice) || null,
     [majorsList, form.majorChoice]
   );
 
@@ -458,19 +459,39 @@ export default function PPDBPage() {
   const validateStep = (stepNumber) => {
     if (stepNumber === 1) {
       if (!form.majorChoice) return 'Silakan pilih salah satu jurusan yang kamu inginkan.';
-      if (!form.track) return 'Silakan pilih jalur pendaftaran terlebih dahulu.';
+      if (!form.track) return 'Silakan pilih jalur pendaftaran (Reguler atau Prestasi).';
       return '';
     }
     if (stepNumber === 2) {
       if (form.name.trim().length < 3) {
         return 'Yuk tulis nama lengkapmu minimal 3 huruf sesuai Ijazah atau Kartu Keluarga.';
       }
+      if (!form.gender) {
+        return 'Silakan pilih jenis kelamin terlebih dahulu.';
+      }
       if (form.schoolOrigin.trim().length < 3) {
         return 'Tuliskan nama sekolah asalmu (SMP / MTs) dengan jelas.';
+      }
+      if (form.track === 'Prestasi') {
+        if (form.achievementTitle.trim().length < 3) {
+          return 'Karena memilih jalur Prestasi, tuliskan jenis atau nama prestasi / lomba yang diraih.';
+        }
+        if (!form.achievementLevel) {
+          return 'Silakan pilih tingkat prestasi (Sekolah, Kecamatan, Kabupaten, Provinsi, atau Nasional).';
+        }
       }
       return '';
     }
     if (stepNumber === 3) {
+      if (form.fatherName.trim().length < 2) {
+        return 'Tuliskan nama ayah kandung / wali dengan jelas.';
+      }
+      if (form.motherName.trim().length < 2) {
+        return 'Tuliskan nama ibu kandung / wali dengan jelas.';
+      }
+      if (form.guardianJob.trim().length < 2) {
+        return 'Tuliskan pekerjaan orang tua / wali.';
+      }
       const studentDigits = form.phoneStudent.replace(/[^\d]/g, '');
       const parentDigits = form.phoneParent.replace(/[^\d]/g, '');
       if (studentDigits.length < 9) {
@@ -576,9 +597,16 @@ export default function PPDBPage() {
       schoolOrigin: form.schoolOrigin.trim(),
       majorChoice: form.majorChoice,
       track: form.track,
+      fatherName: form.fatherName.trim(),
+      motherName: form.motherName.trim(),
+      guardianJob: form.guardianJob.trim(),
+      achievementTitle: form.track === 'Prestasi' ? form.achievementTitle.trim() : '',
+      achievementLevel: form.track === 'Prestasi' ? form.achievementLevel : '',
+      achievementProof: form.track === 'Prestasi' ? form.achievementProof.trim() : '',
       phoneStudent: form.phoneStudent.trim(),
       phoneParent: form.phoneParent.trim(),
       address: form.address.trim(),
+      notes: '',
       website: form.website,
       challengeToken: config?.challenge?.challengeToken || config?.challenge?.token || '',
       challengeAnswer: form.challengeAnswer.trim(),
@@ -1112,14 +1140,13 @@ export default function PPDBPage() {
               {/* 0. Alur Pendaftaran Visual (4 Langkah Mudah) */}
               <div>
                 <div style={announcementHeaderAccentStyle}>
-                  <div style={announcementSectionOverlineStyle}>Tahap 01 • Alur</div>
                   <h3 style={announcementSectionHeadingStyle}>
                     Alur Pendaftaran <span style={{ color: '#1D4ED8' }}>PPDB</span>
                   </h3>
+                  <p style={announcementSectionSubtitleStyle}>
+                    Ikuti 4 langkah mudah dari daftar hingga resmi diterima.
+                  </p>
                 </div>
-                <p style={announcementSectionSubtitleStyle}>
-                  Ikuti 4 langkah mudah dari daftar hingga resmi diterima.
-                </p>
 
                 <div
                   style={{
@@ -1210,14 +1237,13 @@ export default function PPDBPage() {
               {/* 1. Jadwal Gelombang Pendaftaran */}
               <div>
                 <div style={announcementHeaderAccentStyle}>
-                  <div style={announcementSectionOverlineStyle}>Tahap 02 • Jadwal</div>
                   <h3 style={announcementSectionHeadingStyle}>
                     Jadwal <span style={{ color: '#1D4ED8' }}>Gelombang</span>
                   </h3>
+                  <p style={announcementSectionSubtitleStyle}>
+                    Cek periode gelombang yang sedang dibuka sebelum mendaftar.
+                  </p>
                 </div>
-                <p style={announcementSectionSubtitleStyle}>
-                  Cek periode gelombang yang sedang dibuka sebelum mendaftar.
-                </p>
 
                 <div
                   style={{
@@ -1309,14 +1335,13 @@ export default function PPDBPage() {
                 }}
               >
                 <div style={announcementHeaderAccentStyle}>
-                  <div style={announcementSectionOverlineStyle}>Tahap 03 • Berkas</div>
                   <h3 style={announcementSectionHeadingStyle}>
                     Syarat <span style={{ color: '#1D4ED8' }}>Berkas Fisik</span>
                   </h3>
+                  <p style={announcementSectionSubtitleStyle}>
+                    Tanpa upload saat daftar online—bawa berkas berikut saat verifikasi ke sekolah:
+                  </p>
                 </div>
-                <p style={announcementSectionSubtitleStyle}>
-                  Tanpa upload saat daftar online—bawa berkas berikut saat verifikasi ke sekolah:
-                </p>
 
                 <ol
                   style={{
@@ -1391,14 +1416,13 @@ export default function PPDBPage() {
                 }}
               >
                 <div style={announcementHeaderAccentStyle}>
-                  <div style={announcementSectionOverlineStyle}>Tahap 04 • Bukti Daftar</div>
                   <h3 style={announcementSectionHeadingStyle}>
                     Cetak <span style={{ color: '#1D4ED8' }}>Bukti Pendaftaran</span>
                   </h3>
+                  <p style={announcementSectionSubtitleStyle}>
+                    Belum punya printer atau berkas kurang? Pilih cara termudah:
+                  </p>
                 </div>
-                <p style={announcementSectionSubtitleStyle}>
-                  Belum punya printer atau berkas kurang? Pilih cara termudah:
-                </p>
 
                 <div
                   style={{
@@ -1737,6 +1761,7 @@ export default function PPDBPage() {
             {/* Main Highlighted Active Step Card */}
             <form
               onSubmit={handleSubmit}
+              autoComplete="off"
               style={{
                 background: '#FFFFFF',
                 border: '1px solid #CBD5E1',
@@ -1762,19 +1787,15 @@ export default function PPDBPage() {
                 />
               </div>
 
-              {/* Highlighted Step Banner Header — Identical Prominent Typography on Every Step */}
+              {/* Highlighted Step Banner Header */}
               <div
                 style={{
                   background: '#EFF6FF',
                   borderBottom: '1px solid #DBEAFE',
-                  borderTop: '4px solid #1D4ED8',
                   padding: 'clamp(1.4rem, 3.5vw, 2rem) clamp(1.4rem, 4vw, 2.5rem)',
                 }}
               >
-                <div style={stepOverlineStyle}>
-                  Langkah {activeStepMeta.num} dari {WIZARD_STEPS.length}
-                </div>
-                <h2 style={stepHeadingStyle}>{activeStepMeta.title}</h2>
+                <h2 style={{ ...stepHeadingStyle, margin: '0 0 6px' }}>{activeStepMeta.title}</h2>
                 <p style={stepDescStyle}>{activeStepMeta.description}</p>
               </div>
 
@@ -1927,7 +1948,7 @@ export default function PPDBPage() {
                   </div>
                 )}
 
-                {/* ── STEP 2: DATA DIRI CALON SISWA (UNIFIED FONT SIZES & SPACIOUS) ── */}
+                {/* ── STEP 2: DATA DIRI CALON SISWA (+ LANJUTAN PRESTASI BILA DIPILIH) ── */}
                 {currentStep === 2 && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
                     <div>
@@ -1938,7 +1959,7 @@ export default function PPDBPage() {
                         id="ppdb-name"
                         type="text"
                         required
-                        autoFocus
+                        autoComplete="off"
                         value={form.name}
                         onChange={(e) => updateField('name', e.target.value)}
                         placeholder="Contoh: Ahmad Fauzi Pratama"
@@ -1989,6 +2010,7 @@ export default function PPDBPage() {
                         id="ppdb-school"
                         type="text"
                         required
+                        autoComplete="off"
                         value={form.schoolOrigin}
                         onChange={(e) => updateField('schoolOrigin', e.target.value)}
                         placeholder="Contoh: SMP Negeri 1 Bangsri"
@@ -1998,12 +2020,167 @@ export default function PPDBPage() {
                         Tulis nama sekolah tempatmu lulus atau sedang belajar di kelas IX.
                       </div>
                     </div>
+
+                    {/* Data & Berkas Lanjutan Khusus Jalur Prestasi */}
+                    {form.track === 'Prestasi' && (
+                      <div
+                        style={{
+                          padding: '18px',
+                          borderRadius: '14px',
+                          background: '#F8FAFF',
+                          border: '1px solid #BFDBFE',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '16px',
+                        }}
+                      >
+                        <div
+                          style={{
+                            borderLeft: '3.5px solid #1D4ED8',
+                            paddingLeft: '12px',
+                          }}
+                        >
+                          <div style={{ fontSize: '0.96rem', fontWeight: 800, color: '#0F254A', lineHeight: 1.3 }}>
+                            Data &amp; Berkas Lanjutan Jalur Prestasi
+                          </div>
+                          <div style={{ fontSize: '0.82rem', color: '#475569', marginTop: '4px', lineHeight: 1.5 }}>
+                            Karena kamu memilih <strong>Jalur Prestasi</strong>, isi keterangan piagam/sertifikat di bawah. Berkas fisik tetap dibawa saat verifikasi ke sekolah.
+                          </div>
+                        </div>
+
+                        <div>
+                          <label htmlFor="ppdb-achievement-title" style={fieldLabelStyle}>
+                            Nama / Jenis Prestasi *
+                          </label>
+                          <input
+                            id="ppdb-achievement-title"
+                            type="text"
+                            required
+                            autoComplete="off"
+                            value={form.achievementTitle}
+                            onChange={(e) => updateField('achievementTitle', e.target.value)}
+                            placeholder="Contoh: Juara 1 Lomba Pidato / Futsal / Sains 2025"
+                            style={inputBaseStyle}
+                          />
+                        </div>
+
+                        <div>
+                          <label style={fieldLabelStyle}>Tingkat Prestasi *</label>
+                          <div
+                            style={{
+                              display: 'grid',
+                              gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))',
+                              gap: '8px',
+                            }}
+                          >
+                            {ACHIEVEMENT_LEVELS.map((lvl) => {
+                              const active = form.achievementLevel === lvl;
+                              return (
+                                <button
+                                  key={lvl}
+                                  type="button"
+                                  onClick={() => updateField('achievementLevel', lvl)}
+                                  aria-pressed={active}
+                                  style={{
+                                    minHeight: '44px',
+                                    padding: '0 10px',
+                                    borderRadius: '9px',
+                                    border: active ? '2px solid #1D4ED8' : '1.5px solid #CBD5E1',
+                                    background: active ? '#EFF6FF' : '#FFFFFF',
+                                    color: active ? '#1D4ED8' : '#334155',
+                                    fontSize: '0.86rem',
+                                    fontWeight: active ? 700 : 600,
+                                    cursor: 'pointer',
+                                  }}
+                                >
+                                  {lvl}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        <div>
+                          <label htmlFor="ppdb-achievement-proof" style={fieldLabelStyle}>
+                            Link Foto / PDF Piagam (Opsional)
+                          </label>
+                          <input
+                            id="ppdb-achievement-proof"
+                            type="text"
+                            autoComplete="off"
+                            value={form.achievementProof}
+                            onChange={(e) => updateField('achievementProof', e.target.value)}
+                            placeholder="Boleh isi link Google Drive atau tulis: Dibawa saat verifikasi"
+                            style={inputBaseStyle}
+                          />
+                          <div style={fieldHintStyle}>
+                            Tidak wajib diunggah sekarang — fotokopi piagam/sertifikat cukup diserahkan saat datang ke sekolah.
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 
-                {/* ── STEP 3: NOMOR WHATSAPP & ALAMAT RUMAH ── */}
+                {/* ── STEP 3: DATA ORANG TUA / WALI, WHATSAPP & ALAMAT ── */}
                 {currentStep === 3 && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))',
+                        gap: '16px',
+                      }}
+                    >
+                      <div>
+                        <label htmlFor="ppdb-father-name" style={fieldLabelStyle}>
+                          Nama Ayah *
+                        </label>
+                        <input
+                          id="ppdb-father-name"
+                          type="text"
+                          required
+                          autoComplete="off"
+                          value={form.fatherName}
+                          onChange={(e) => updateField('fatherName', e.target.value)}
+                          placeholder="Contoh: Budi Santoso"
+                          style={inputBaseStyle}
+                        />
+                      </div>
+
+                      <div>
+                        <label htmlFor="ppdb-mother-name" style={fieldLabelStyle}>
+                          Nama Ibu *
+                        </label>
+                        <input
+                          id="ppdb-mother-name"
+                          type="text"
+                          required
+                          autoComplete="off"
+                          value={form.motherName}
+                          onChange={(e) => updateField('motherName', e.target.value)}
+                          placeholder="Contoh: Siti Aminah"
+                          style={inputBaseStyle}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label htmlFor="ppdb-guardian-job" style={fieldLabelStyle}>
+                        Pekerjaan Orang Tua / Wali *
+                      </label>
+                      <input
+                        id="ppdb-guardian-job"
+                        type="text"
+                        required
+                        autoComplete="off"
+                        value={form.guardianJob}
+                        onChange={(e) => updateField('guardianJob', e.target.value)}
+                        placeholder="Contoh: Karyawan Swasta / Wiraswasta / Petani / PNS"
+                        style={inputBaseStyle}
+                      />
+                    </div>
+
                     <div>
                       <label htmlFor="ppdb-phone-student" style={fieldLabelStyle}>
                         Nomor WhatsApp Kamu (Siswa) *
@@ -2013,7 +2190,7 @@ export default function PPDBPage() {
                         type="tel"
                         inputMode="tel"
                         required
-                        autoFocus
+                        autoComplete="off"
                         value={form.phoneStudent}
                         onChange={(e) => updateField('phoneStudent', e.target.value)}
                         placeholder="Contoh: 081234567890"
@@ -2033,6 +2210,7 @@ export default function PPDBPage() {
                         type="tel"
                         inputMode="tel"
                         required
+                        autoComplete="off"
                         value={form.phoneParent}
                         onChange={(e) => updateField('phoneParent', e.target.value)}
                         placeholder="Contoh: 085234567890"
@@ -2051,6 +2229,7 @@ export default function PPDBPage() {
                         id="ppdb-address"
                         rows={3}
                         required
+                        autoComplete="off"
                         value={form.address}
                         onChange={(e) => updateField('address', e.target.value)}
                         placeholder="Contoh: Desa Bangsri RT 02 / RW 04, Kec. Bangsri, Kab. Jepara"
@@ -2090,10 +2269,10 @@ export default function PPDBPage() {
                             Program Keahlian & Jalur
                           </div>
                           <div style={{ fontSize: '1rem', fontWeight: 800, color: '#1D4ED8', marginTop: '4px' }}>
-                            {selectedMajor?.code} — {selectedMajor?.name}
+                            {selectedMajor ? `${selectedMajor.code} — ${selectedMajor.name}` : '-'}
                           </div>
                           <div style={{ fontSize: '0.88rem', color: '#475569', marginTop: '2px' }}>
-                            Jalur {form.track}
+                            Jalur {form.track || '-'}
                           </div>
                         </div>
                         <button
@@ -2105,7 +2284,7 @@ export default function PPDBPage() {
                         </button>
                       </div>
 
-                      {/* Summary Row 2: Data Diri */}
+                      {/* Summary Row 2: Data Diri (+ Prestasi) */}
                       <div
                         style={{
                           padding: '16px 18px',
@@ -2124,8 +2303,14 @@ export default function PPDBPage() {
                             {form.name}
                           </div>
                           <div style={{ fontSize: '0.88rem', color: '#475569', marginTop: '2px' }}>
-                            {form.gender === 'P' ? 'Perempuan' : 'Laki-laki'} · {form.schoolOrigin}
+                            {form.gender === 'P' ? 'Perempuan' : form.gender === 'L' ? 'Laki-laki' : '-'} · {form.schoolOrigin}
                           </div>
+                          {form.track === 'Prestasi' && (
+                            <div style={{ fontSize: '0.86rem', color: '#1E40AF', marginTop: '6px', lineHeight: 1.5 }}>
+                              <strong>Prestasi ({form.achievementLevel}):</strong> {form.achievementTitle}
+                              {form.achievementProof.trim() ? ` · Bukti: ${form.achievementProof.trim()}` : ''}
+                            </div>
+                          )}
                         </div>
                         <button
                           type="button"
@@ -2136,7 +2321,7 @@ export default function PPDBPage() {
                         </button>
                       </div>
 
-                      {/* Summary Row 3: Kontak & Alamat */}
+                      {/* Summary Row 3: Orang Tua / Wali, Kontak & Alamat */}
                       <div
                         style={{
                           padding: '16px 18px',
@@ -2148,9 +2333,14 @@ export default function PPDBPage() {
                       >
                         <div>
                           <div style={{ fontSize: '0.78rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                            Kontak WhatsApp & Alamat
+                            Orang Tua / Wali, Kontak &amp; Alamat
                           </div>
-                          <div style={{ fontSize: '0.92rem', color: '#0F172A', marginTop: '4px', fontVariantNumeric: 'tabular-nums' }}>
+                          <div style={{ fontSize: '0.92rem', color: '#0F172A', marginTop: '4px', lineHeight: 1.55 }}>
+                            Ayah: <strong>{form.fatherName}</strong> · Ibu: <strong>{form.motherName}</strong>
+                            <br />
+                            Pekerjaan Wali: <strong>{form.guardianJob}</strong>
+                          </div>
+                          <div style={{ fontSize: '0.9rem', color: '#0F172A', marginTop: '4px', fontVariantNumeric: 'tabular-nums' }}>
                             WA Siswa: <strong>{form.phoneStudent}</strong> · WA Ortu: <strong>{form.phoneParent}</strong>
                           </div>
                           <div style={{ fontSize: '0.88rem', color: '#475569', marginTop: '3px', lineHeight: 1.5 }}>
@@ -2215,7 +2405,7 @@ export default function PPDBPage() {
                         type="text"
                         inputMode="numeric"
                         required
-                        autoFocus
+                        autoComplete="off"
                         value={form.challengeAnswer}
                         onChange={(e) => updateField('challengeAnswer', e.target.value)}
                         placeholder="Ketik angka jawabanmu di sini"
@@ -2251,7 +2441,7 @@ export default function PPDBPage() {
                     >
                       <span className="ppdb-label-desktop">
                         {currentStep === 1 && 'Lanjut ke Data Diri'}
-                        {currentStep === 2 && 'Lanjut ke Kontak & Alamat'}
+                        {currentStep === 2 && 'Lanjut ke Wali & Kontak'}
                         {currentStep === 3 && 'Lanjut ke Cek Data'}
                       </span>
                       <span className="ppdb-label-mobile">Selanjutnya</span>

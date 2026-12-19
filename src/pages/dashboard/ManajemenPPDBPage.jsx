@@ -29,7 +29,8 @@ const STATUS_OPTIONS = [
 ];
 
 const MAJOR_OPTIONS = ['TKR', 'TSM', 'TITL', 'DKV'];
-const TRACK_OPTIONS = ['Reguler', 'Prestasi', 'Beasiswa'];
+const TRACK_OPTIONS = ['Reguler', 'Prestasi'];
+const ACHIEVEMENT_LEVELS = ['Sekolah', 'Kecamatan', 'Kabupaten', 'Provinsi', 'Nasional'];
 
 const INITIAL_OFFLINE_FORM = {
   name: '',
@@ -37,6 +38,12 @@ const INITIAL_OFFLINE_FORM = {
   schoolOrigin: '',
   majorChoice: 'TKR',
   track: 'Reguler',
+  achievementTitle: '',
+  achievementLevel: '',
+  achievementProof: '',
+  fatherName: '',
+  motherName: '',
+  guardianJob: '',
   phoneStudent: '',
   phoneParent: '',
   address: '',
@@ -214,6 +221,12 @@ export default function ManajemenPPDBPage() {
       schoolOrigin: item.schoolOrigin || '',
       majorChoice: item.majorChoice || 'TKR',
       track: item.track || 'Reguler',
+      achievementTitle: item.achievementTitle || '',
+      achievementLevel: item.achievementLevel || '',
+      achievementProof: item.achievementProof || '',
+      fatherName: item.fatherName || '',
+      motherName: item.motherName || '',
+      guardianJob: item.guardianJob || '',
       phoneStudent: item.phoneStudent || '',
       phoneParent: item.phoneParent || '',
       address: item.address || '',
@@ -264,7 +277,13 @@ export default function ManajemenPPDBPage() {
       setToast({ message: 'Nama lengkap dan asal sekolah wajib diisi.', type: 'error' });
       return;
     }
-    offlineMutation.mutate(offlineForm);
+    const payload = {
+      ...offlineForm,
+      achievementTitle: offlineForm.track === 'Prestasi' ? offlineForm.achievementTitle.trim() : '',
+      achievementLevel: offlineForm.track === 'Prestasi' ? offlineForm.achievementLevel : '',
+      achievementProof: offlineForm.track === 'Prestasi' ? offlineForm.achievementProof.trim() : '',
+    };
+    offlineMutation.mutate(payload);
   };
 
   const handleExportExcel = async () => {
@@ -281,6 +300,12 @@ export default function ManajemenPPDBPage() {
       'Asal Sekolah': item.schoolOrigin || '-',
       'Pilihan Jurusan': item.majorChoice,
       Jalur: item.track,
+      'Nama Prestasi': item.achievementTitle || '-',
+      'Tingkat Prestasi': item.achievementLevel || '-',
+      'Bukti Piagam': item.achievementProof || '-',
+      'Nama Ayah': item.fatherName || '-',
+      'Nama Ibu': item.motherName || '-',
+      'Pekerjaan Wali': item.guardianJob || '-',
       'WA Siswa': item.phoneStudent || '-',
       'WA Orang Tua': item.phoneParent || '-',
       Alamat: item.address || '-',
@@ -470,7 +495,11 @@ export default function ManajemenPPDBPage() {
                       </td>
                       <td style={{ padding: '13px 14px' }}>
                         <div style={{ fontWeight: 700, color: '#0F172A' }}>
-                          {item.majorChoice} <span style={{ fontWeight: 500, color: '#64748B' }}>· {item.track}</span>
+                          {item.majorChoice}{' '}
+                          <span style={{ fontWeight: 500, color: '#64748B' }}>
+                            · {item.track}
+                            {item.track === 'Prestasi' && item.achievementLevel ? ` (${item.achievementLevel})` : ''}
+                          </span>
                         </div>
                         <div
                           style={{
@@ -520,7 +549,11 @@ export default function ManajemenPPDBPage() {
         title="Pendaftaran Loket Offline (Sekolah)"
         size="lg"
       >
-        <form onSubmit={handleOfflineSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <form
+          onSubmit={handleOfflineSubmit}
+          autoComplete="off"
+          style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}
+        >
           <p style={{ margin: 0, fontSize: '0.84rem', color: '#475569', lineHeight: 1.55 }}>
             Data siswa yang mendaftar langsung di sekolah akan disimpan ke database yang sama dengan tag <strong>Loket Offline</strong>, lalu berkas bukti & rincian biaya langsung siap dicetak.
           </p>
@@ -531,6 +564,7 @@ export default function ManajemenPPDBPage() {
               <input
                 type="text"
                 required
+                autoComplete="off"
                 value={offlineForm.name}
                 onChange={(e) => setOfflineForm((p) => ({ ...p, name: e.target.value }))}
                 placeholder="Sesuai Ijazah / KK"
@@ -555,6 +589,7 @@ export default function ManajemenPPDBPage() {
               <input
                 type="text"
                 required
+                autoComplete="off"
                 value={offlineForm.schoolOrigin}
                 onChange={(e) => setOfflineForm((p) => ({ ...p, schoolOrigin: e.target.value }))}
                 placeholder="Contoh: SMPN 1 Bangsri"
@@ -579,7 +614,15 @@ export default function ManajemenPPDBPage() {
               <label style={labelStyle}>Jalur Pendaftaran</label>
               <select
                 value={offlineForm.track}
-                onChange={(e) => setOfflineForm((p) => ({ ...p, track: e.target.value }))}
+                onChange={(e) =>
+                  setOfflineForm((p) => ({
+                    ...p,
+                    track: e.target.value,
+                    ...(e.target.value !== 'Prestasi'
+                      ? { achievementTitle: '', achievementLevel: '', achievementProof: '' }
+                      : {}),
+                  }))
+                }
                 style={inputStyle}
               >
                 {TRACK_OPTIONS.map((t) => (
@@ -588,11 +631,90 @@ export default function ManajemenPPDBPage() {
               </select>
             </div>
 
+            {offlineForm.track === 'Prestasi' && (
+              <>
+                <div>
+                  <label style={labelStyle}>Tingkat Prestasi</label>
+                  <select
+                    value={offlineForm.achievementLevel}
+                    onChange={(e) => setOfflineForm((p) => ({ ...p, achievementLevel: e.target.value }))}
+                    style={inputStyle}
+                  >
+                    <option value="">Pilih tingkat</option>
+                    {ACHIEVEMENT_LEVELS.map((lvl) => (
+                      <option key={lvl} value={lvl}>{lvl}</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label style={labelStyle}>Nama / Jenis Prestasi</label>
+                  <input
+                    type="text"
+                    autoComplete="off"
+                    value={offlineForm.achievementTitle}
+                    onChange={(e) => setOfflineForm((p) => ({ ...p, achievementTitle: e.target.value }))}
+                    placeholder="Mis. Juara 1 Lomba Futsal"
+                    style={inputStyle}
+                  />
+                </div>
+
+                <div style={{ gridColumn: '1 / -1' }}>
+                  <label style={labelStyle}>Bukti / Link Piagam (Opsional)</label>
+                  <input
+                    type="text"
+                    autoComplete="off"
+                    value={offlineForm.achievementProof}
+                    onChange={(e) => setOfflineForm((p) => ({ ...p, achievementProof: e.target.value }))}
+                    placeholder="Mis. Piagam asli dibawa ke loket / link Google Drive"
+                    style={inputStyle}
+                  />
+                </div>
+              </>
+            )}
+
+            <div>
+              <label style={labelStyle}>Nama Ayah / Wali</label>
+              <input
+                type="text"
+                autoComplete="off"
+                value={offlineForm.fatherName}
+                onChange={(e) => setOfflineForm((p) => ({ ...p, fatherName: e.target.value }))}
+                placeholder="Nama lengkap ayah / wali"
+                style={inputStyle}
+              />
+            </div>
+
+            <div>
+              <label style={labelStyle}>Nama Ibu / Wali</label>
+              <input
+                type="text"
+                autoComplete="off"
+                value={offlineForm.motherName}
+                onChange={(e) => setOfflineForm((p) => ({ ...p, motherName: e.target.value }))}
+                placeholder="Nama lengkap ibu / wali"
+                style={inputStyle}
+              />
+            </div>
+
+            <div style={{ gridColumn: '1 / -1' }}>
+              <label style={labelStyle}>Pekerjaan Orang Tua / Wali</label>
+              <input
+                type="text"
+                autoComplete="off"
+                value={offlineForm.guardianJob}
+                onChange={(e) => setOfflineForm((p) => ({ ...p, guardianJob: e.target.value }))}
+                placeholder="Contoh: Petani, Wiraswasta, Karyawan Swasta"
+                style={inputStyle}
+              />
+            </div>
+
             <div>
               <label style={labelStyle}>No. WA Siswa *</label>
               <input
                 type="tel"
                 required
+                autoComplete="off"
                 value={offlineForm.phoneStudent}
                 onChange={(e) => setOfflineForm((p) => ({ ...p, phoneStudent: e.target.value }))}
                 placeholder="0812..."
@@ -605,6 +727,7 @@ export default function ManajemenPPDBPage() {
               <input
                 type="tel"
                 required
+                autoComplete="off"
                 value={offlineForm.phoneParent}
                 onChange={(e) => setOfflineForm((p) => ({ ...p, phoneParent: e.target.value }))}
                 placeholder="0852..."
@@ -617,6 +740,7 @@ export default function ManajemenPPDBPage() {
               <textarea
                 rows={2}
                 required
+                autoComplete="off"
                 value={offlineForm.address}
                 onChange={(e) => setOfflineForm((p) => ({ ...p, address: e.target.value }))}
                 placeholder="Desa, RT/RW, Kecamatan"
@@ -628,6 +752,7 @@ export default function ManajemenPPDBPage() {
               <label style={labelStyle}>Catatan Panitia (Opsional)</label>
               <input
                 type="text"
+                autoComplete="off"
                 value={offlineForm.notes}
                 onChange={(e) => setOfflineForm((p) => ({ ...p, notes: e.target.value }))}
                 placeholder="Mis. Diantar orang tua langsung ke loket"
@@ -664,15 +789,28 @@ export default function ManajemenPPDBPage() {
                 <label style={labelStyle}>Nama Lengkap</label>
                 <input
                   type="text"
+                  autoComplete="off"
                   value={editForm.name}
                   onChange={(e) => setEditForm((p) => ({ ...p, name: e.target.value }))}
                   style={inputStyle}
                 />
               </div>
               <div>
+                <label style={labelStyle}>Jenis Kelamin</label>
+                <select
+                  value={editForm.gender}
+                  onChange={(e) => setEditForm((p) => ({ ...p, gender: e.target.value }))}
+                  style={inputStyle}
+                >
+                  <option value="L">Laki-laki</option>
+                  <option value="P">Perempuan</option>
+                </select>
+              </div>
+              <div>
                 <label style={labelStyle}>Asal Sekolah</label>
                 <input
                   type="text"
+                  autoComplete="off"
                   value={editForm.schoolOrigin}
                   onChange={(e) => setEditForm((p) => ({ ...p, schoolOrigin: e.target.value }))}
                   style={inputStyle}
@@ -694,7 +832,15 @@ export default function ManajemenPPDBPage() {
                 <label style={labelStyle}>Jalur Pendaftaran</label>
                 <select
                   value={editForm.track}
-                  onChange={(e) => setEditForm((p) => ({ ...p, track: e.target.value }))}
+                  onChange={(e) =>
+                    setEditForm((p) => ({
+                      ...p,
+                      track: e.target.value,
+                      ...(e.target.value !== 'Prestasi'
+                        ? { achievementTitle: '', achievementLevel: '', achievementProof: '' }
+                        : {}),
+                    }))
+                  }
                   style={inputStyle}
                 >
                   {TRACK_OPTIONS.map((t) => (
@@ -702,10 +848,80 @@ export default function ManajemenPPDBPage() {
                   ))}
                 </select>
               </div>
+              {editForm.track === 'Prestasi' && (
+                <>
+                  <div>
+                    <label style={labelStyle}>Tingkat Prestasi</label>
+                    <select
+                      value={editForm.achievementLevel}
+                      onChange={(e) => setEditForm((p) => ({ ...p, achievementLevel: e.target.value }))}
+                      style={inputStyle}
+                    >
+                      <option value="">Pilih tingkat</option>
+                      {ACHIEVEMENT_LEVELS.map((lvl) => (
+                        <option key={lvl} value={lvl}>{lvl}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label style={labelStyle}>Nama / Jenis Prestasi</label>
+                    <input
+                      type="text"
+                      autoComplete="off"
+                      value={editForm.achievementTitle}
+                      onChange={(e) => setEditForm((p) => ({ ...p, achievementTitle: e.target.value }))}
+                      placeholder="Mis. Juara 1 Lomba Futsal"
+                      style={inputStyle}
+                    />
+                  </div>
+                  <div style={{ gridColumn: '1 / -1' }}>
+                    <label style={labelStyle}>Bukti / Link Piagam</label>
+                    <input
+                      type="text"
+                      autoComplete="off"
+                      value={editForm.achievementProof}
+                      onChange={(e) => setEditForm((p) => ({ ...p, achievementProof: e.target.value }))}
+                      placeholder="Link / keterangan berkas piagam"
+                      style={inputStyle}
+                    />
+                  </div>
+                </>
+              )}
+              <div>
+                <label style={labelStyle}>Nama Ayah / Wali</label>
+                <input
+                  type="text"
+                  autoComplete="off"
+                  value={editForm.fatherName}
+                  onChange={(e) => setEditForm((p) => ({ ...p, fatherName: e.target.value }))}
+                  style={inputStyle}
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>Nama Ibu / Wali</label>
+                <input
+                  type="text"
+                  autoComplete="off"
+                  value={editForm.motherName}
+                  onChange={(e) => setEditForm((p) => ({ ...p, motherName: e.target.value }))}
+                  style={inputStyle}
+                />
+              </div>
+              <div style={{ gridColumn: '1 / -1' }}>
+                <label style={labelStyle}>Pekerjaan Orang Tua / Wali</label>
+                <input
+                  type="text"
+                  autoComplete="off"
+                  value={editForm.guardianJob}
+                  onChange={(e) => setEditForm((p) => ({ ...p, guardianJob: e.target.value }))}
+                  style={inputStyle}
+                />
+              </div>
               <div>
                 <label style={labelStyle}>WA Siswa</label>
                 <input
                   type="text"
+                  autoComplete="off"
                   value={editForm.phoneStudent}
                   onChange={(e) => setEditForm((p) => ({ ...p, phoneStudent: e.target.value }))}
                   style={inputStyle}
@@ -715,6 +931,7 @@ export default function ManajemenPPDBPage() {
                 <label style={labelStyle}>WA Orang Tua</label>
                 <input
                   type="text"
+                  autoComplete="off"
                   value={editForm.phoneParent}
                   onChange={(e) => setEditForm((p) => ({ ...p, phoneParent: e.target.value }))}
                   style={inputStyle}
@@ -724,6 +941,7 @@ export default function ManajemenPPDBPage() {
                 <label style={labelStyle}>Alamat</label>
                 <input
                   type="text"
+                  autoComplete="off"
                   value={editForm.address}
                   onChange={(e) => setEditForm((p) => ({ ...p, address: e.target.value }))}
                   style={inputStyle}
@@ -745,6 +963,7 @@ export default function ManajemenPPDBPage() {
                 <label style={labelStyle}>Catatan Panitia</label>
                 <input
                   type="text"
+                  autoComplete="off"
                   value={editForm.notes}
                   onChange={(e) => setEditForm((p) => ({ ...p, notes: e.target.value }))}
                   placeholder="Contoh: Berkas KK & ijazah lengkap"

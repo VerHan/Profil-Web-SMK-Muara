@@ -4,20 +4,57 @@
    Tidak menyediakan tombol portal/login demi keamanan akses internal.
    ============================================================ */
 
-import { useState } from 'react';
-import { Link, NavLink } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
+import { Link, NavLink, useLocation } from 'react-router-dom';
 import { SCHOOL_INFO } from '../../config/constants';
+import { KEJURUAN_NAV_ITEMS } from '../../data/kejuruanDetails';
 import SmkLogoEmblem from '../shared/SmkLogoEmblem';
-
-const NAV_LINKS = [
-  { label: 'Beranda', path: '/' },
-  { label: 'Profil', path: '/profil' },
-  { label: 'Kejuruan', path: '/kejuruan' },
-  { label: 'Berita', path: '/berita' },
-];
 
 export default function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [kejuruanOpen, setKejuruanOpen] = useState(false);
+  const [mobileKejuruanOpen, setMobileKejuruanOpen] = useState(false);
+  const dropdownRef = useRef(null);
+  const closeTimerRef = useRef(null);
+  const location = useLocation();
+  const isKejuruanActive = location.pathname.startsWith('/kejuruan');
+
+  useEffect(() => {
+    setKejuruanOpen(false);
+    setMobileMenuOpen(false);
+    setMobileKejuruanOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setKejuruanOpen(false);
+      }
+    };
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setKejuruanOpen(false);
+        setMobileMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+      if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
+    };
+  }, []);
+
+  const openDropdown = () => {
+    if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
+    setKejuruanOpen(true);
+  };
+
+  const scheduleCloseDropdown = () => {
+    if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = window.setTimeout(() => setKejuruanOpen(false), 140);
+  };
 
   return (
     <nav
@@ -73,7 +110,7 @@ export default function Navbar() {
           </span>
         </Link>
 
-        {/* Zona 2: 4 Link Navigasi Teks Satu Baris */}
+        {/* Zona 2: 4 Link Navigasi Teks Satu Baris + Dropdown Kejuruan */}
         <div
           className="desktop-nav"
           style={{
@@ -82,17 +119,177 @@ export default function Navbar() {
             gap: '4px',
           }}
         >
-          {NAV_LINKS.map((item) => (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              end={item.path === '/'}
-              className={({ isActive }) => `nav-desktop-link ${isActive ? 'active' : ''}`}
-              style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
+          <NavLink
+            to="/"
+            end
+            className={({ isActive }) => `nav-desktop-link ${isActive ? 'active' : ''}`}
+            style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
+          >
+            Beranda
+          </NavLink>
+
+          <NavLink
+            to="/profil"
+            className={({ isActive }) => `nav-desktop-link ${isActive ? 'active' : ''}`}
+            style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
+          >
+            Profil
+          </NavLink>
+
+          {/* Dropdown Menu Kejuruan: TKR, TSM, DKV, TITL */}
+          <div
+            ref={dropdownRef}
+            style={{ position: 'relative', flexShrink: 0 }}
+            onMouseEnter={openDropdown}
+            onMouseLeave={scheduleCloseDropdown}
+          >
+            <button
+              type="button"
+              onClick={() => setKejuruanOpen((prev) => !prev)}
+              className={`nav-desktop-link ${isKejuruanActive ? 'active' : ''}`}
+              aria-haspopup="menu"
+              aria-expanded={kejuruanOpen}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                background: 'transparent',
+                border: 'none',
+                cursor: 'pointer',
+                fontFamily: 'inherit',
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
+              }}
             >
-              {item.label}
-            </NavLink>
-          ))}
+              <span>Kejuruan</span>
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                style={{
+                  transform: kejuruanOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                  transition: 'transform 160ms ease',
+                }}
+              >
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+
+            {kejuruanOpen && (
+              <div
+                role="menu"
+                aria-label="Daftar Program Keahlian"
+                style={{
+                  position: 'absolute',
+                  top: 'calc(100% + 8px)',
+                  left: '50%',
+                  transform: 'translateX(-50%)',
+                  width: '280px',
+                  background: '#FFFFFF',
+                  border: '1px solid #E2E8F0',
+                  borderRadius: '14px',
+                  boxShadow: '0 20px 40px -12px rgba(15, 23, 42, 0.16)',
+                  padding: '8px',
+                  zIndex: 60,
+                }}
+              >
+                {KEJURUAN_NAV_ITEMS.map((item) => {
+                  const isCurrent = location.pathname === item.path;
+                  return (
+                    <Link
+                      key={item.id}
+                      to={item.path}
+                      role="menuitem"
+                      onClick={() => setKejuruanOpen(false)}
+                      style={{
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '2px',
+                        padding: '10px 12px',
+                        borderRadius: '9px',
+                        textDecoration: 'none',
+                        background: isCurrent ? '#EFF6FF' : 'transparent',
+                        transition: 'background 150ms ease',
+                      }}
+                      onMouseEnter={(e) => {
+                        if (!isCurrent) e.currentTarget.style.background = '#F8FAFC';
+                      }}
+                      onMouseLeave={(e) => {
+                        if (!isCurrent) e.currentTarget.style.background = 'transparent';
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontSize: '0.88rem',
+                          fontWeight: 700,
+                          color: isCurrent ? '#1D4ED8' : '#0F254A',
+                          lineHeight: 1.25,
+                        }}
+                      >
+                        {item.shortName}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: '0.78rem',
+                          color: '#64748B',
+                          lineHeight: 1.3,
+                        }}
+                      >
+                        {item.name}
+                      </span>
+                    </Link>
+                  );
+                })}
+                <div
+                  style={{
+                    marginTop: '6px',
+                    paddingTop: '6px',
+                    borderTop: '1px solid #F1F5F9',
+                  }}
+                >
+                  <Link
+                    to="/kejuruan"
+                    role="menuitem"
+                    onClick={() => setKejuruanOpen(false)}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '8px 12px',
+                      borderRadius: '9px',
+                      fontSize: '0.82rem',
+                      fontWeight: 600,
+                      color: '#1D4ED8',
+                      textDecoration: 'none',
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.background = '#EFF6FF';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.background = 'transparent';
+                    }}
+                  >
+                    <span>Lihat Semua Program Keahlian</span>
+                    <span aria-hidden="true">→</span>
+                  </Link>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <NavLink
+            to="/berita"
+            className={({ isActive }) => `nav-desktop-link ${isActive ? 'active' : ''}`}
+            style={{ whiteSpace: 'nowrap', flexShrink: 0 }}
+          >
+            Berita
+          </NavLink>
         </div>
 
         {/* Zona 3: 1 Aksi Utama Publik (PPDB) */}
@@ -224,17 +421,123 @@ export default function Navbar() {
             boxShadow: '0 14px 32px rgba(15, 23, 42, 0.08)',
           }}
         >
-          {NAV_LINKS.map((item) => (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              end={item.path === '/'}
-              onClick={() => setMobileMenuOpen(false)}
-              className={({ isActive }) => `nav-mobile-link ${isActive ? 'active' : ''}`}
+          <NavLink
+            to="/"
+            end
+            onClick={() => setMobileMenuOpen(false)}
+            className={({ isActive }) => `nav-mobile-link ${isActive ? 'active' : ''}`}
+          >
+            Beranda
+          </NavLink>
+          <NavLink
+            to="/profil"
+            onClick={() => setMobileMenuOpen(false)}
+            className={({ isActive }) => `nav-mobile-link ${isActive ? 'active' : ''}`}
+          >
+            Profil
+          </NavLink>
+
+          {/* Accordion Kejuruan Mobile */}
+          <div>
+            <button
+              type="button"
+              onClick={() => setMobileKejuruanOpen((prev) => !prev)}
+              aria-expanded={mobileKejuruanOpen}
+              className={`nav-mobile-link ${isKejuruanActive ? 'active' : ''}`}
+              style={{
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                background: 'transparent',
+                border: 'none',
+                cursor: 'pointer',
+                fontFamily: 'inherit',
+                textAlign: 'left',
+              }}
             >
-              {item.label}
-            </NavLink>
-          ))}
+              <span>Kejuruan</span>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+                style={{
+                  transform: mobileKejuruanOpen ? 'rotate(180deg)' : 'rotate(0deg)',
+                  transition: 'transform 160ms ease',
+                }}
+              >
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+            {mobileKejuruanOpen && (
+              <div
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '2px',
+                  paddingLeft: '14px',
+                  marginTop: '4px',
+                  marginBottom: '4px',
+                  borderLeft: '1.5px solid #DBEAFE',
+                }}
+              >
+                {KEJURUAN_NAV_ITEMS.map((item) => (
+                  <Link
+                    key={item.id}
+                    to={item.path}
+                    onClick={() => setMobileMenuOpen(false)}
+                    style={{
+                      padding: '10px 12px',
+                      borderRadius: '8px',
+                      textDecoration: 'none',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '1px',
+                      background: location.pathname === item.path ? '#EFF6FF' : 'transparent',
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: '0.88rem',
+                        fontWeight: 700,
+                        color: location.pathname === item.path ? '#1D4ED8' : '#0F254A',
+                      }}
+                    >
+                      {item.shortName}
+                    </span>
+                    <span style={{ fontSize: '0.78rem', color: '#64748B' }}>{item.name}</span>
+                  </Link>
+                ))}
+                <Link
+                  to="/kejuruan"
+                  onClick={() => setMobileMenuOpen(false)}
+                  style={{
+                    padding: '9px 12px',
+                    fontSize: '0.82rem',
+                    fontWeight: 600,
+                    color: '#1D4ED8',
+                    textDecoration: 'none',
+                  }}
+                >
+                  Lihat Semua Jurusan →
+                </Link>
+              </div>
+            )}
+          </div>
+
+          <NavLink
+            to="/berita"
+            onClick={() => setMobileMenuOpen(false)}
+            className={({ isActive }) => `nav-mobile-link ${isActive ? 'active' : ''}`}
+          >
+            Berita
+          </NavLink>
           <Link
             to="/ppdb"
             onClick={() => setMobileMenuOpen(false)}
