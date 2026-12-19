@@ -1,0 +1,187 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Portal Control Unit authorized administrator or staff member mapped by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin", "staff"],
+          "description": "Access role inside Portal Control Unit."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["role", "name", "email", "active", "createdAt", "updatedAt"]
+    },
+    "PpdbConfig": {
+      "title": "PpdbConfig",
+      "description": "Public PPDB/SPMB configuration, wave schedule, requirements, tutorial videos, and per-major fee breakdown.",
+      "type": "object",
+      "properties": {
+        "ppdbOpen": { "type": "boolean" },
+        "ppdbYear": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "ppdbContactWhatsapp": { "type": "string", "maxLength": 20 },
+        "ppdbAnnouncementTitle": { "type": "string", "maxLength": 160 },
+        "ppdbAnnouncementBody": { "type": "string", "maxLength": 1200 },
+        "ppdbServiceHours": { "type": "string", "maxLength": 220 },
+        "ppdbVerificationNote": { "type": "string", "maxLength": 500 },
+        "ppdbWaves": { "type": "array", "description": "Bounded up to 6 enrollment waves." },
+        "ppdbClosedMessage": { "type": "string", "maxLength": 400 },
+        "ppdbAcceptanceNote": { "type": "string", "maxLength": 600 },
+        "ppdbRequirements": { "type": "array", "description": "Bounded up to 12 requirement lines." },
+        "ppdbFeesByMajor": { "type": "object", "description": "Fee breakdowns keyed by TKR, TSM, TITL, DKV." },
+        "ppdbTutorialVideos": { "type": "object", "description": "Optional YouTube/Instagram/TikTok tutorial URLs." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ppdbOpen", "ppdbYear", "updatedAt"]
+    },
+    "Berita": {
+      "title": "Berita",
+      "description": "School news, announcements, and editorial articles managed by Portal Control Unit.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 3, "maxLength": 180 },
+        "excerpt": { "type": "string", "maxLength": 400 },
+        "content": { "type": "string", "minLength": 1, "maxLength": 25000 },
+        "category": { "type": "string", "maxLength": 60 },
+        "visibility": { "type": "string", "enum": ["publik", "internal"] },
+        "audience": { "type": "string", "maxLength": 40 },
+        "majorTag": { "type": "string", "maxLength": 20 },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "menunggu_review", "revisi", "tayang", "arsip"]
+        },
+        "pinned": { "type": "boolean" },
+        "author": { "type": "string", "maxLength": 100 },
+        "authorRoleLabel": { "type": "string", "maxLength": 60 },
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "image": { "type": "string", "maxLength": 480000 },
+        "gallery": { "type": "array", "description": "Up to 3 compressed images or URLs." },
+        "isPublished": { "type": "boolean" },
+        "reviewNote": { "type": "string", "maxLength": 500 },
+        "reviewedBy": { "type": "string", "maxLength": 100 },
+        "reviewedAt": { "type": "string", "maxLength": 40 },
+        "expiresAt": { "type": "string", "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "excerpt",
+        "content",
+        "category",
+        "visibility",
+        "status",
+        "author",
+        "date",
+        "isPublished",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PpdbRegistration": {
+      "title": "PpdbRegistration",
+      "description": "Student PPDB/SPMB registration record containing PII (strictly isolated to admin/staff for read/update).",
+      "type": "object",
+      "properties": {
+        "regNumber": { "type": "string", "pattern": "^PPDB-\\d{4}-\\d{5,6}$", "maxLength": 20 },
+        "name": { "type": "string", "minLength": 3, "maxLength": 100 },
+        "nisn": { "type": "string", "maxLength": 20 },
+        "gender": { "type": "string", "enum": ["L", "P"] },
+        "schoolOrigin": { "type": "string", "minLength": 3, "maxLength": 120 },
+        "majorChoice": { "type": "string", "enum": ["TKR", "TSM", "TITL", "DKV"] },
+        "track": { "type": "string", "enum": ["Reguler", "Prestasi"] },
+        "achievementTitle": { "type": "string", "maxLength": 180 },
+        "achievementLevel": { "type": "string", "enum": ["", "Sekolah", "Kecamatan", "Kabupaten", "Provinsi", "Nasional"] },
+        "achievementProof": { "type": "string", "maxLength": 300 },
+        "fatherName": { "type": "string", "maxLength": 100 },
+        "motherName": { "type": "string", "maxLength": 100 },
+        "guardianJob": { "type": "string", "maxLength": 100 },
+        "phoneStudent": { "type": "string", "pattern": "^0\\d{9,14}$", "maxLength": 16 },
+        "phoneParent": { "type": "string", "maxLength": 16 },
+        "email": { "type": "string", "maxLength": 120 },
+        "address": { "type": "string", "minLength": 5, "maxLength": 260 },
+        "status": {
+          "type": "string",
+          "enum": ["Menunggu Verifikasi", "Diterima", "Cadangan", "Ditolak"]
+        },
+        "source": { "type": "string", "enum": ["Online", "Offline"] },
+        "notes": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "regNumber",
+        "name",
+        "gender",
+        "schoolOrigin",
+        "majorChoice",
+        "track",
+        "phoneStudent",
+        "phoneParent",
+        "address",
+        "status",
+        "source",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Append-only activity log for Portal Control Unit admin/staff actions.",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorName": { "type": "string", "maxLength": 100 },
+        "action": { "type": "string", "maxLength": 80 },
+        "target": { "type": "string", "maxLength": 120 },
+        "detail": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorName", "action", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized Portal Control Unit admin/staff accounts."
+    },
+    "/config/{configId}": {
+      "schema": { "$ref": "#/entities/PpdbConfig" },
+      "description": "Public school portal configuration (config/ppdb)."
+    },
+    "/berita/{articleId}": {
+      "schema": { "$ref": "#/entities/Berita" },
+      "description": "News and editorial articles (public list/get restricted to published tayang articles)."
+    },
+    "/ppdb/{registrationId}": {
+      "schema": { "$ref": "#/entities/PpdbRegistration" },
+      "description": "PPDB/SPMB student registrations (public create-only; read/update restricted to admin/staff; delete admin-only)."
+    },
+    "/audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Append-only audit trail for admin/staff operations."
+    }
+  }
+}

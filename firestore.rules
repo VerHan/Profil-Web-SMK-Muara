@@ -1,0 +1,343 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ── Global Helpers ──────────────────────────────────────────────
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn()
+        && request.auth.token.email is string
+        && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrapAdmin() {
+      return isVerifiedUser()
+        && request.auth.token.email.lower() == 'thelejendofujang@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrapAdmin()
+        || (
+          isVerifiedUser()
+          && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+          && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'admin'
+          && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true
+        );
+    }
+
+    function isStaffOrAdmin() {
+      return isAdmin()
+        || (
+          isVerifiedUser()
+          && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+          && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role in ['admin', 'staff']
+          && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true
+        );
+    }
+
+    // ── Validation Blueprints ───────────────────────────────────────
+    function isValidOptionalString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['role', 'name', 'email', 'active', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['role', 'name', 'email', 'active', 'createdAt', 'updatedAt'])
+        && data.role in ['admin', 'staff']
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.active is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPpdbConfig(data) {
+      return data.keys().hasAll(['ppdbOpen', 'ppdbYear', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ppdbOpen',
+          'ppdbYear',
+          'ppdbContactWhatsapp',
+          'ppdbAnnouncementTitle',
+          'ppdbAnnouncementBody',
+          'ppdbServiceHours',
+          'ppdbVerificationNote',
+          'ppdbWaves',
+          'ppdbClosedMessage',
+          'ppdbAcceptanceNote',
+          'ppdbRequirements',
+          'ppdbFeesByMajor',
+          'ppdbTutorialVideos',
+          'updatedAt'
+        ])
+        && data.ppdbOpen is bool
+        && data.ppdbYear is string && data.ppdbYear.size() >= 4 && data.ppdbYear.size() <= 20
+        && isValidOptionalString(data, 'ppdbContactWhatsapp', 20)
+        && isValidOptionalString(data, 'ppdbAnnouncementTitle', 160)
+        && isValidOptionalString(data, 'ppdbAnnouncementBody', 1200)
+        && isValidOptionalString(data, 'ppdbServiceHours', 220)
+        && isValidOptionalString(data, 'ppdbVerificationNote', 500)
+        && isValidOptionalString(data, 'ppdbClosedMessage', 400)
+        && isValidOptionalString(data, 'ppdbAcceptanceNote', 600)
+        && (!('ppdbWaves' in data) || (data.ppdbWaves is list && data.ppdbWaves.size() <= 6 && (data.ppdbWaves.size() == 0 || data.ppdbWaves[0] is map)))
+        && (!('ppdbRequirements' in data) || (data.ppdbRequirements is list && data.ppdbRequirements.size() <= 12 && (data.ppdbRequirements.size() == 0 || data.ppdbRequirements[0] is string)))
+        && (!('ppdbFeesByMajor' in data) || data.ppdbFeesByMajor is map)
+        && (!('ppdbTutorialVideos' in data) || data.ppdbTutorialVideos is map)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBerita(data) {
+      return data.keys().hasAll([
+          'title', 'excerpt', 'content', 'category', 'visibility',
+          'status', 'author', 'date', 'isPublished', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'excerpt', 'content', 'category', 'visibility', 'audience',
+          'majorTag', 'status', 'pinned', 'author', 'authorRoleLabel', 'date',
+          'image', 'gallery', 'isPublished', 'reviewNote', 'reviewedBy',
+          'reviewedAt', 'expiresAt', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 180
+        && data.excerpt is string && data.excerpt.size() <= 400
+        && data.content is string && data.content.size() >= 1 && data.content.size() <= 25000
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.visibility in ['publik', 'internal']
+        && data.status in ['draft', 'menunggu_review', 'revisi', 'tayang', 'arsip']
+        && data.author is string && data.author.size() >= 1 && data.author.size() <= 100
+        && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.isPublished is bool
+        && isValidOptionalString(data, 'audience', 40)
+        && isValidOptionalString(data, 'majorTag', 20)
+        && (!('pinned' in data) || data.pinned is bool)
+        && isValidOptionalString(data, 'authorRoleLabel', 60)
+        && isValidOptionalString(data, 'image', 480000)
+        && (!('gallery' in data) || (data.gallery is list && data.gallery.size() <= 3 && (data.gallery.size() == 0 || data.gallery[0] is map)))
+        && isValidOptionalString(data, 'reviewNote', 500)
+        && isValidOptionalString(data, 'reviewedBy', 100)
+        && isValidOptionalString(data, 'reviewedAt', 40)
+        && isValidOptionalString(data, 'expiresAt', 20)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPpdbBase(data) {
+      return data.keys().hasAll([
+          'regNumber', 'name', 'gender', 'schoolOrigin', 'majorChoice',
+          'track', 'phoneStudent', 'phoneParent', 'address', 'status',
+          'source', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'regNumber', 'name', 'nisn', 'gender', 'schoolOrigin', 'majorChoice',
+          'track', 'achievementTitle', 'achievementLevel', 'achievementProof',
+          'fatherName', 'motherName', 'guardianJob', 'phoneStudent',
+          'phoneParent', 'email', 'address', 'status', 'source', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && data.regNumber is string && data.regNumber.size() <= 20 && data.regNumber.matches('^PPDB-\\d{4}-\\d{5,6}$')
+        && data.name is string && data.name.size() >= 3 && data.name.size() <= 100
+        && isValidOptionalString(data, 'nisn', 20)
+        && data.gender in ['L', 'P']
+        && data.schoolOrigin is string && data.schoolOrigin.size() >= 3 && data.schoolOrigin.size() <= 120
+        && data.majorChoice in ['TKR', 'TSM', 'TITL', 'DKV']
+        && data.track in ['Reguler', 'Prestasi']
+        && isValidOptionalString(data, 'achievementTitle', 180)
+        && (!('achievementLevel' in data) || (data.achievementLevel is string && data.achievementLevel in ['', 'Sekolah', 'Kecamatan', 'Kabupaten', 'Provinsi', 'Nasional']))
+        && isValidOptionalString(data, 'achievementProof', 300)
+        && isValidOptionalString(data, 'fatherName', 100)
+        && isValidOptionalString(data, 'motherName', 100)
+        && isValidOptionalString(data, 'guardianJob', 100)
+        && data.phoneStudent is string && data.phoneStudent.size() >= 10 && data.phoneStudent.size() <= 16 && data.phoneStudent.matches('^0\\d{9,14}$')
+        && data.phoneParent is string && data.phoneParent.size() >= 1 && data.phoneParent.size() <= 16
+        && isValidOptionalString(data, 'email', 120)
+        && data.address is string && data.address.size() >= 5 && data.address.size() <= 260
+        && data.status in ['Menunggu Verifikasi', 'Diterima', 'Cadangan', 'Ditolak']
+        && data.source in ['Online', 'Offline']
+        && isValidOptionalString(data, 'notes', 600)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPpdbPublicCreate(data) {
+      return isValidPpdbBase(data)
+        && data.status == 'Menunggu Verifikasi'
+        && data.source == 'Online'
+        && (!('notes' in data) || data.notes == '')
+        && 'fatherName' in data && data.fatherName.size() >= 2
+        && 'motherName' in data && data.motherName.size() >= 2
+        && 'guardianJob' in data && data.guardianJob.size() >= 2
+        && (
+          data.track == 'Reguler'
+          || (
+            data.track == 'Prestasi'
+            && 'achievementTitle' in data && data.achievementTitle.size() >= 3
+            && 'achievementLevel' in data && data.achievementLevel in ['Sekolah', 'Kecamatan', 'Kabupaten', 'Provinsi', 'Nasional']
+          )
+        );
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['actorUid', 'actorName', 'action', 'createdAt'])
+        && data.keys().hasOnly(['actorUid', 'actorName', 'action', 'target', 'detail', 'createdAt'])
+        && data.actorUid is string && data.actorUid.size() <= 128
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 100
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 80
+        && isValidOptionalString(data, 'target', 120)
+        && isValidOptionalString(data, 'detail', 500)
+        && data.createdAt is timestamp;
+    }
+
+    // ── Connectivity Check ──────────────────────────────────────────
+    match /test/connection {
+      allow get: if true;
+      allow list, create, update, delete: if false;
+    }
+
+    // ── Admin / Staff Registry ──────────────────────────────────────
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (
+        isAdmin() || (isVerifiedUser() && request.auth.uid == adminUid)
+      );
+      allow list: if isAdmin();
+      allow create: if isValidId(adminUid)
+        && isValidAdminRecord(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(adminUid)
+        && isValidAdminRecord(incoming())
+        && isAdmin()
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'name', 'email', 'active', 'updatedAt']);
+      allow delete: if isValidId(adminUid) && isAdmin() && adminUid != request.auth.uid;
+    }
+
+    // ── Public Portal Config (config/ppdb) ──────────────────────────
+    match /config/{configId} {
+      allow get: if isValidId(configId) && configId == 'ppdb';
+      allow list: if false;
+      allow create: if isValidId(configId)
+        && configId == 'ppdb'
+        && isValidPpdbConfig(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(configId)
+        && configId == 'ppdb'
+        && isValidPpdbConfig(incoming())
+        && isAdmin()
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'ppdbOpen',
+          'ppdbYear',
+          'ppdbContactWhatsapp',
+          'ppdbAnnouncementTitle',
+          'ppdbAnnouncementBody',
+          'ppdbServiceHours',
+          'ppdbVerificationNote',
+          'ppdbWaves',
+          'ppdbClosedMessage',
+          'ppdbAcceptanceNote',
+          'ppdbRequirements',
+          'ppdbFeesByMajor',
+          'ppdbTutorialVideos',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // ── News / Editorial Articles ───────────────────────────────────
+    match /berita/{articleId} {
+      allow get: if isValidId(articleId) && (
+        (existing().isPublished == true && existing().status == 'tayang')
+        || isStaffOrAdmin()
+      );
+      allow list: if (resource.data.isPublished == true && resource.data.status == 'tayang')
+        || isStaffOrAdmin();
+      allow create: if isValidId(articleId)
+        && isValidBerita(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isStaffOrAdmin();
+      allow update: if isValidId(articleId)
+        && isValidBerita(incoming())
+        && isStaffOrAdmin()
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'excerpt', 'content', 'category', 'visibility', 'audience',
+          'majorTag', 'status', 'pinned', 'author', 'authorRoleLabel', 'date',
+          'image', 'gallery', 'isPublished', 'reviewNote', 'reviewedBy',
+          'reviewedAt', 'expiresAt', 'updatedAt'
+        ]);
+      allow delete: if isValidId(articleId) && isAdmin();
+    }
+
+    // ── PPDB Student Registrations (PII Protected) ──────────────────
+    match /ppdb/{registrationId} {
+      allow get: if isValidId(registrationId) && isStaffOrAdmin();
+      allow list: if isStaffOrAdmin();
+      allow create: if isValidId(registrationId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isValidPpdbPublicCreate(incoming())
+            && (
+              !exists(/databases/$(database)/documents/config/ppdb)
+              || get(/databases/$(database)/documents/config/ppdb).data.ppdbOpen == true
+            )
+          )
+          || (
+            isValidPpdbBase(incoming())
+            && incoming().source == 'Offline'
+            && isStaffOrAdmin()
+          )
+        );
+      allow update: if isValidId(registrationId)
+        && isValidPpdbBase(incoming())
+        && isStaffOrAdmin()
+        && incoming().createdAt == existing().createdAt
+        && incoming().regNumber == existing().regNumber
+        && incoming().source == existing().source
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'nisn', 'gender', 'schoolOrigin', 'majorChoice', 'track',
+          'achievementTitle', 'achievementLevel', 'achievementProof',
+          'fatherName', 'motherName', 'guardianJob', 'phoneStudent',
+          'phoneParent', 'email', 'address', 'status', 'notes', 'updatedAt'
+        ]);
+      allow delete: if isValidId(registrationId) && isAdmin();
+    }
+
+    // ── Append-Only Audit Logs ──────────────────────────────────────
+    match /audit_logs/{logId} {
+      allow get: if isValidId(logId) && isStaffOrAdmin();
+      allow list: if isStaffOrAdmin();
+      allow create: if isValidId(logId)
+        && isValidAuditLog(incoming())
+        && incoming().actorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && isStaffOrAdmin();
+      allow update, delete: if false;
+    }
+  }
+}

@@ -1,7 +1,7 @@
 /* ============================================================
-   PortalAdminLoginPage.jsx — Gerbang Masuk Khusus Portal Control Unit
-   Terpisah sepenuhnya dari halaman login SIA Akademik (/login).
-   Hanya mengizinkan akun pengelola Portal (Admin / Staff Humas & PPDB).
+   PortalAdminLoginPage.jsx — Gerbang Masuk Portal Control Unit
+   Menggunakan Firebase Google Sign-In (signInWithPopup) dengan
+   verifikasi akses RBAC Admin / Staff melalui Firestore Security Rules.
    ============================================================ */
 
 import { useState } from 'react';
@@ -14,50 +14,71 @@ import LoadingSpinner from '../../components/shared/LoadingSpinner';
 
 const ALLOWED_PORTAL_ROLES = new Set(['admin', 'staff']);
 
+function GoogleMark() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+      <path
+        fill="#4285F4"
+        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
+      />
+      <path
+        fill="#34A853"
+        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
+      />
+      <path
+        fill="#FBBC05"
+        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z"
+      />
+      <path
+        fill="#EA4335"
+        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
+      />
+    </svg>
+  );
+}
+
 export default function PortalAdminLoginPage() {
-  const { login, logout, isAuthenticated, isLoading, user } = useAuth();
+  const { loginWithGoogle, logout, firebaseUser, isAuthenticated, isLoading, user } = useAuth();
   const navigate = useNavigate();
   const portalLink = getPublicPortalHref('/?view=public');
 
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   if (isLoading && !submitting) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#0B162C' }}>
+      <div
+        style={{
+          minHeight: '100vh',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          background: '#0B162C',
+        }}
+      >
         <LoadingSpinner message="Memverifikasi akses Portal Control Unit..." />
       </div>
     );
   }
 
-  // Already signed in as Portal Admin / Staff -> jump directly to Control Unit
   if (isAuthenticated && user && ALLOWED_PORTAL_ROLES.has(user.role)) {
     return <Navigate to="/portal-admin" replace />;
   }
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleGoogleSignIn = async () => {
     setError('');
-
-    if (!username.trim() || !password.trim()) {
-      setError('Masukkan username dan password pengelola portal.');
-      return;
-    }
-
     setSubmitting(true);
-    const result = await login(username.trim(), password, true);
+    const result = await loginWithGoogle();
     setSubmitting(false);
 
     if (!result.success) {
-      setError(result.error || 'Username atau password tidak cocok.');
+      setError(result.error || 'Gagal masuk dengan akun Google.');
       return;
     }
 
     if (!ALLOWED_PORTAL_ROLES.has(result.user?.role)) {
       setError(
-        'Akun ini bukan pengelola Portal Web Profil. Untuk mengirim artikel guru atau mengajar, silakan masuk melalui aplikasi SIA.'
+        'Akun Google ini belum terdaftar sebagai pengelola Portal Control Unit. Hubungi Admin utama sekolah.'
       );
       return;
     }
@@ -121,9 +142,8 @@ export default function PortalAdminLoginPage() {
           </p>
         </div>
 
-        <div style={{ padding: '26px' }}>
-          {/* If currently logged in as non-portal role (e.g., guru / wali_murid) */}
-          {isAuthenticated && user && !ALLOWED_PORTAL_ROLES.has(user.role) ? (
+        <div style={{ padding: '26px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {firebaseUser && !user ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               <div
                 role="alert"
@@ -137,46 +157,32 @@ export default function PortalAdminLoginPage() {
                   lineHeight: 1.55,
                 }}
               >
-                Anda sedang masuk sebagai <strong>{user.name}</strong> ({user.role}). Akses Control Unit khusus untuk <strong>Admin Profil</strong> atau <strong>Staff Humas / Panitia SPMB</strong>.
+                Akun <strong>{firebaseUser.email}</strong> belum memiliki izin akses sebagai{' '}
+                <strong>Admin Profil</strong> atau <strong>Staff Humas / Panitia SPMB</strong>.
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <Link
-                  to="/"
-                  style={{
-                    minHeight: '44px',
-                    borderRadius: '10px',
-                    background: '#1D4ED8',
-                    color: '#FFFFFF',
-                    fontWeight: 600,
-                    fontSize: '0.9rem',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    textDecoration: 'none',
-                  }}
-                >
-                  Kembali ke Beranda Web Profil
-                </Link>
-                <button
-                  type="button"
-                  onClick={logout}
-                  style={{
-                    minHeight: '42px',
-                    borderRadius: '10px',
-                    background: '#FFFFFF',
-                    color: '#334155',
-                    border: '1px solid #CBD5E1',
-                    fontWeight: 600,
-                    fontSize: '0.86rem',
-                    cursor: 'pointer',
-                  }}
-                >
-                  Ganti Akun (Keluar)
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={logout}
+                style={{
+                  minHeight: '44px',
+                  borderRadius: '10px',
+                  background: '#FFFFFF',
+                  color: '#334155',
+                  border: '1px solid #CBD5E1',
+                  fontWeight: 600,
+                  fontSize: '0.88rem',
+                  cursor: 'pointer',
+                }}
+              >
+                Ganti Akun Google (Keluar)
+              </button>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+            <>
+              <p style={{ margin: 0, fontSize: '0.88rem', color: '#475569', lineHeight: 1.6 }}>
+                Masuk menggunakan akun Google resmi pengelola untuk mengakses manajemen Berita, data pendaftar PPDB, dan rincian biaya.
+              </p>
+
               {error && (
                 <div
                   role="alert"
@@ -194,84 +200,34 @@ export default function PortalAdminLoginPage() {
                 </div>
               )}
 
-              <div>
-                <label
-                  htmlFor="portal-username"
-                  style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '6px' }}
-                >
-                  Username Admin Portal
-                </label>
-                <input
-                  id="portal-username"
-                  type="text"
-                  autoComplete="username"
-                  autoFocus
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder="Masukkan username pengelola"
-                  style={{
-                    width: '100%',
-                    minHeight: '46px',
-                    padding: '10px 14px',
-                    borderRadius: '10px',
-                    border: '1.5px solid #CBD5E1',
-                    fontSize: '0.94rem',
-                    color: '#0F172A',
-                    background: '#FFFFFF',
-                  }}
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="portal-password"
-                  style={{ display: 'block', fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '6px' }}
-                >
-                  Kata Sandi
-                </label>
-                <input
-                  id="portal-password"
-                  type="password"
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Masukkan kata sandi"
-                  style={{
-                    width: '100%',
-                    minHeight: '46px',
-                    padding: '10px 14px',
-                    borderRadius: '10px',
-                    border: '1.5px solid #CBD5E1',
-                    fontSize: '0.94rem',
-                    color: '#0F172A',
-                    background: '#FFFFFF',
-                  }}
-                />
-              </div>
-
               <button
-                type="submit"
+                type="button"
+                onClick={handleGoogleSignIn}
                 disabled={submitting}
                 style={{
-                  marginTop: '4px',
                   minHeight: '48px',
                   borderRadius: '10px',
-                  background: submitting ? '#93C5FD' : '#1D4ED8',
-                  color: '#FFFFFF',
+                  background: '#FFFFFF',
+                  color: '#0F172A',
                   fontSize: '0.94rem',
                   fontWeight: 700,
-                  border: 'none',
+                  border: '1.5px solid #CBD5E1',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '10px',
                   cursor: submitting ? 'wait' : 'pointer',
                 }}
               >
-                {submitting ? 'Memverifikasi...' : 'Masuk ke Control Unit'}
+                <GoogleMark />
+                {submitting ? 'Memverifikasi akun...' : 'Masuk dengan Google'}
               </button>
-            </form>
+            </>
           )}
 
           <div
             style={{
-              marginTop: '20px',
+              marginTop: '4px',
               paddingTop: '16px',
               borderTop: '1px solid #E2E8F0',
               display: 'flex',
@@ -282,11 +238,18 @@ export default function PortalAdminLoginPage() {
           >
             {portalLink.hasLink ? (
               portalLink.isExternal ? (
-                <a href={portalLink.href} rel="noopener noreferrer" style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>
+                <a
+                  href={portalLink.href}
+                  rel="noopener noreferrer"
+                  style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}
+                >
                   ← Kembali ke Web Profil
                 </a>
               ) : (
-                <Link to={portalLink.href} style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}>
+                <Link
+                  to={portalLink.href}
+                  style={{ color: '#475569', fontWeight: 600, textDecoration: 'none' }}
+                >
                   ← Kembali ke Web Profil
                 </Link>
               )

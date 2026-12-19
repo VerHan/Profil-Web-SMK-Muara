@@ -14,6 +14,24 @@ import { generateId } from '../utils/helpers';
 import { getAuthHeaders, getAuthToken, setAuthToken, notifyAuthExpired } from './authToken';
 import { setCachedAttendance, removeCachedAttendance, getJakartaToday } from './attendanceCache';
 export { getCachedAttendance, setCachedAttendance, removeCachedAttendance, getJakartaToday } from './attendanceCache';
+import {
+  fsAddNews,
+  fsDeleteNews,
+  fsDeletePpdb,
+  fsGetAdminPpdbPacket,
+  fsGetEditorialQueue,
+  fsGetNewsById,
+  fsGetPpdbConfig,
+  fsGetPpdbList,
+  fsGetPpdbPublicConfig,
+  fsGetPublishedNews,
+  fsReviewNews,
+  fsSavePpdbConfig,
+  fsSubmitOfflinePpdb,
+  fsSubmitPublicPpdb,
+  fsUpdateNews,
+  fsUpdatePpdbRecord,
+} from './firestoreService';
 
 /* ============================================================
    SHARED FETCH HELPER (Bearer Token + JSON Parsing + 401 Handler)
@@ -1383,198 +1401,125 @@ export async function getStudentProfile(studentId) {
 }
 
 /* ============================================================
-   BERITA & ARTIKEL PUBLIK (FULL CRUD)
+   BERITA & ARTIKEL PUBLIK (FIREBASE FIRESTORE)
    ============================================================ */
 export async function getNews(includeDrafts = false) {
   try {
-    const url = includeDrafts ? '/api/berita?all=1' : '/api/berita';
-    const res = await apiFetch(url);
-    if (res.ok && Array.isArray(res.data)) return res.data;
+    if (includeDrafts) {
+      const q = await fsGetEditorialQueue({ status: 'all', visibility: 'all' });
+      return q.items || [];
+    }
+    return await fsGetPublishedNews();
   } catch (e) {
-    console.error('Failed to get news:', e);
+    console.error('Failed to get news from Firestore:', e);
+    return [];
   }
-  return [];
 }
 
 export async function getNewsById(id) {
   try {
-    const res = await apiFetch(`/api/berita/${encodeURIComponent(id)}`);
-    if (res.ok && res.data && res.data.id) return res.data;
+    return await fsGetNewsById(id);
   } catch (e) {
-    console.error('Failed to get news by id:', e);
+    console.error('Failed to get news by id from Firestore:', e);
+    return null;
   }
-  return null;
 }
 
 export async function addNews(data) {
   try {
-    const res = await apiFetch('/api/berita', { method: 'POST', body: data });
-    return formatMutationResponse(res, 'Gagal menerbitkan berita.');
-  } catch {
-    return { success: false, error: 'Gagal menghubungi server.' };
+    return await fsAddNews(data);
+  } catch (err) {
+    return { success: false, error: err?.message || 'Gagal menerbitkan berita.' };
   }
 }
 
 export async function updateNews(id, data) {
   try {
-    const res = await apiFetch(`/api/berita/${encodeURIComponent(id)}`, { method: 'PUT', body: data });
-    return formatMutationResponse(res, 'Gagal memperbarui berita.');
-  } catch {
-    return { success: false, error: 'Gagal menghubungi server.' };
+    return await fsUpdateNews(id, data);
+  } catch (err) {
+    return { success: false, error: err?.message || 'Gagal memperbarui berita.' };
   }
 }
 
 export async function deleteNews(id) {
   try {
-    const res = await apiFetch(`/api/berita/${encodeURIComponent(id)}`, { method: 'DELETE' });
-    return formatMutationResponse(res, 'Gagal menghapus berita.');
-  } catch {
-    return { success: false, error: 'Gagal menghubungi server.' };
+    return await fsDeleteNews(id);
+  } catch (err) {
+    return { success: false, error: err?.message || 'Gagal menghapus berita.' };
   }
 }
 
-export async function getInternalNews(options = {}) {
+export async function getInternalNews() {
   try {
-    const qs = options.includeExpired ? '?includeExpired=1' : '';
-    const res = await apiFetch(`/api/berita/internal${qs}`);
-    if (res.ok && Array.isArray(res.data?.data)) return res.data.data;
+    const q = await fsGetEditorialQueue({ status: 'tayang', visibility: 'internal' });
+    return q.items || [];
   } catch (e) {
-    console.error('Failed to get internal news:', e);
+    console.error('Failed to get internal news from Firestore:', e);
+    return [];
   }
-  return [];
 }
 
 export async function getMyNewsSubmissions() {
-  try {
-    const res = await apiFetch('/api/berita/mine');
-    if (res.ok && Array.isArray(res.data?.data)) return res.data.data;
-  } catch (e) {
-    console.error('Failed to get my news submissions:', e);
-  }
   return [];
 }
 
 export async function getEditorialQueue(filters = {}) {
   try {
-    const params = new URLSearchParams();
-    if (filters.status && filters.status !== 'all') params.set('status', filters.status);
-    if (filters.visibility && filters.visibility !== 'all') params.set('visibility', filters.visibility);
-    const qs = params.toString();
-    const res = await apiFetch(`/api/berita/queue${qs ? `?${qs}` : ''}`);
-    if (res.ok && res.data?.success) {
-      return {
-        items: Array.isArray(res.data.data) ? res.data.data : [],
-        counts: res.data.counts || {},
-      };
-    }
+    return await fsGetEditorialQueue({
+      status: filters.status || 'all',
+      visibility: filters.visibility || 'all',
+    });
   } catch (e) {
-    console.error('Failed to get editorial queue:', e);
+    console.error('Failed to get editorial queue from Firestore:', e);
+    return { items: [], counts: {} };
   }
-  return { items: [], counts: {} };
 }
 
 export async function reviewNewsArticle(id, payload) {
   try {
-    const res = await apiFetch(`/api/berita/${encodeURIComponent(id)}/review`, {
-      method: 'PUT',
-      body: payload,
-    });
-    return formatMutationResponse(res, 'Gagal memproses moderasi artikel.');
-  } catch {
-    return { success: false, error: 'Gagal menghubungi server.' };
+    return await fsReviewNews(id, payload);
+  } catch (err) {
+    return { success: false, error: err?.message || 'Gagal memproses moderasi artikel.' };
   }
 }
 
 /* ============================================================
-   PENDAFTARAN TERPADU (PPDB ONLINE & OFFLINE) + VERIFIKASI ADMIN
+   PENDAFTARAN TERPADU (PPDB ONLINE & OFFLINE — FIREBASE FIRESTORE)
    ============================================================ */
 export async function getPPDBPublicConfig() {
-  try {
-    const res = await apiFetch('/api/ppdb/public-config', { skipAuthExpiry: true });
-    if (res.ok && res.data?.data) return { success: true, data: res.data.data };
-    return { success: false, error: res.data?.error || 'Gagal memuat pengaturan PPDB.' };
-  } catch {
-    return { success: false, error: 'Gagal menghubungi server.' };
-  }
+  return fsGetPpdbPublicConfig();
 }
 
 export async function getPPDBConfig() {
   try {
-    const res = await apiFetch('/api/ppdb/config');
-    if (res.ok && res.data?.data) return { success: true, data: res.data.data };
-    return { success: false, error: res.data?.error || 'Gagal memuat pengaturan PPDB.' };
-  } catch {
-    return { success: false, error: 'Gagal menghubungi server.' };
+    const data = await fsGetPpdbConfig();
+    return { success: true, data };
+  } catch (err) {
+    return { success: false, error: err?.message || 'Gagal memuat pengaturan PPDB.' };
   }
 }
 
 export async function savePPDBConfig(payload) {
   try {
-    const res = await apiFetch('/api/ppdb/config', {
-      method: 'PUT',
-      body: payload,
-    });
-    return formatMutationResponse(res, 'Gagal menyimpan pengaturan PPDB.');
-  } catch {
-    return { success: false, error: 'Gagal menghubungi server.' };
+    return await fsSavePpdbConfig(payload);
+  } catch (err) {
+    return { success: false, error: err?.message || 'Gagal menyimpan pengaturan PPDB.' };
   }
 }
 
 export async function submitPPDB(data) {
   try {
-    const res = await apiFetch('/api/ppdb', {
-      method: 'POST',
-      skipAuthExpiry: true,
-      body: data,
-    });
-    const raw = res.data || {};
-    if (!res.ok || raw.success === false) {
-      return {
-        success: false,
-        closed: Boolean(raw.closed),
-        duplicate: Boolean(raw.duplicate),
-        nextChallenge: raw.nextChallenge || null,
-        error: raw.error || 'Gagal mengirim formulir pendaftaran.',
-      };
-    }
-    return {
-      success: true,
-      data: raw.data,
-      record: raw.data,
-      packetToken: raw.packetToken || null,
-      packetExpiresAt: raw.packetExpiresAt || null,
-      feeBreakdown: raw.feeBreakdown || null,
-      ppdbMeta: raw.ppdbMeta || null,
-      nextChallenge: raw.nextChallenge || null,
-      message: raw.message || 'Pendaftaran berhasil dikirim.',
-    };
-  } catch {
-    return { success: false, error: 'Gagal menghubungi server pendaftaran.' };
+    return await fsSubmitPublicPpdb(data);
+  } catch (err) {
+    return { success: false, error: err?.message || 'Gagal mengirim formulir pendaftaran.' };
   }
 }
 
 export async function submitOfflinePPDB(data) {
   try {
-    const res = await apiFetch('/api/ppdb/offline', {
-      method: 'POST',
-      body: data,
-    });
-    const raw = res.data || {};
-    if (!res.ok || raw.success === false) {
-      return { success: false, error: raw.error || 'Gagal menyimpan pendaftaran loket offline.' };
-    }
-    return {
-      success: true,
-      data: raw.data,
-      record: raw.data,
-      packetToken: raw.packetToken || null,
-      packetExpiresAt: raw.packetExpiresAt || null,
-      feeBreakdown: raw.feeBreakdown || null,
-      ppdbMeta: raw.ppdbMeta || null,
-      message: raw.message || 'Pendaftar loket offline berhasil dicatat.',
-    };
-  } catch {
-    return { success: false, error: 'Gagal menghubungi server.' };
+    return await fsSubmitOfflinePpdb(data);
+  } catch (err) {
+    return { success: false, error: err?.message || 'Gagal menyimpan pendaftaran loket offline.' };
   }
 }
 
@@ -1584,72 +1529,60 @@ export async function getPPDBPacketByToken(token) {
       skipAuthExpiry: true,
     });
     const raw = res.data || {};
-    if (!res.ok || raw.success === false) {
+    if (res.ok && raw.success !== false && raw.data) {
       return {
-        success: false,
-        expired: Boolean(raw.expired || res.status === 410),
-        ppdbContactWhatsapp: raw.ppdbContactWhatsapp || '',
-        error: raw.error || 'Tautan berkas pendaftaran tidak valid atau sudah kedaluwarsa.',
+        success: true,
+        data: raw.data,
+        record: raw.data,
+        feeBreakdown: raw.feeBreakdown || null,
+        ppdbMeta: raw.ppdbMeta || null,
+        expiresAt: raw.expiresAt || null,
       };
     }
     return {
-      success: true,
-      data: raw.data,
-      record: raw.data,
-      feeBreakdown: raw.feeBreakdown || null,
-      ppdbMeta: raw.ppdbMeta || null,
-      expiresAt: raw.expiresAt || null,
+      success: false,
+      expired: Boolean(raw.expired || res.status === 410),
+      ppdbContactWhatsapp: raw.ppdbContactWhatsapp || '',
+      error:
+        raw.error ||
+        'Demi privasi data siswa, tautan berkas ini hanya bisa dibuka oleh Panitia PPDB. Silakan hubungi Panitia untuk salinan cetak ulang.',
     };
   } catch {
-    return { success: false, error: 'Gagal terhubung ke server.' };
+    return {
+      success: false,
+      error:
+        'Demi privasi data siswa, silakan simpan PDF yang otomatis terunduh saat mendaftar atau hubungi Panitia PPDB untuk salinan cetak ulang.',
+    };
   }
 }
 
 export async function getAdminPPDBPacket(id) {
   try {
-    const res = await apiFetch(`/api/ppdb/${encodeURIComponent(id)}/packet`);
-    const raw = res.data || {};
-    if (!res.ok || raw.success === false) {
-      return { success: false, error: raw.error || 'Gagal memuat berkas pendaftar.' };
-    }
-    return {
-      success: true,
-      isCopy: Boolean(raw.isCopy),
-      data: raw.data,
-      record: raw.data,
-      packetToken: raw.packetToken || null,
-      packetExpiresAt: raw.packetExpiresAt || null,
-      feeBreakdown: raw.feeBreakdown || null,
-      ppdbMeta: raw.ppdbMeta || null,
-    };
-  } catch {
-    return { success: false, error: 'Gagal menghubungi server.' };
+    return await fsGetAdminPpdbPacket(id);
+  } catch (err) {
+    return { success: false, error: err?.message || 'Gagal memuat berkas pendaftar.' };
   }
 }
 
 export async function getPPDBList(filters = {}) {
   try {
-    const params = new URLSearchParams();
-    if (filters.status) params.set('status', filters.status);
-    if (filters.major) params.set('major', filters.major);
-    const qs = params.toString();
-    const res = await apiFetch(`/api/ppdb${qs ? `?${qs}` : ''}`);
-    if (res.ok && Array.isArray(res.data)) return res.data;
+    const list = await fsGetPpdbList();
+    return list.filter((item) => {
+      if (filters.status && item.status !== filters.status) return false;
+      if (filters.major && item.majorChoice !== filters.major) return false;
+      return true;
+    });
   } catch (e) {
-    console.error('Failed to get PPDB list:', e);
+    console.error('Failed to get PPDB list from Firestore:', e);
+    return [];
   }
-  return [];
 }
 
 export async function updatePPDBRecord(id, payload) {
   try {
-    const res = await apiFetch(`/api/ppdb/${encodeURIComponent(id)}`, {
-      method: 'PUT',
-      body: payload,
-    });
-    return formatMutationResponse(res, 'Gagal memperbarui data pendaftaran.');
-  } catch {
-    return { success: false, error: 'Gagal menghubungi server.' };
+    return await fsUpdatePpdbRecord(id, payload);
+  } catch (err) {
+    return { success: false, error: err?.message || 'Gagal memperbarui data pendaftaran.' };
   }
 }
 
@@ -1659,10 +1592,9 @@ export async function updatePPDBStatus(id, { status, notes }) {
 
 export async function deletePPDB(id) {
   try {
-    const res = await apiFetch(`/api/ppdb/${encodeURIComponent(id)}`, { method: 'DELETE' });
-    return formatMutationResponse(res, 'Gagal menghapus data pendaftaran.');
-  } catch {
-    return { success: false, error: 'Gagal menghubungi server.' };
+    return await fsDeletePpdb(id);
+  } catch (err) {
+    return { success: false, error: err?.message || 'Gagal menghapus data pendaftaran.' };
   }
 }
 
