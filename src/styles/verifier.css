@@ -237,6 +237,49 @@
   width: 100%;
 }
 
+.vrf-btn-span-mobile {
+  grid-column: 1 / -1;
+}
+
+.vrf-btn-excel {
+  background: #F0FDF4;
+  color: #166534;
+  border-color: #86EFAC;
+}
+
+.vrf-btn-excel:hover:not(:disabled) {
+  background: #DCFCE7;
+  border-color: #4ADE80;
+}
+
+.vrf-export-progress {
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid #BFDBFE;
+  background: #EFF6FF;
+  color: #1E3A8A;
+  font-size: 0.84rem;
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vrf-export-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: #DBEAFE;
+  overflow: hidden;
+}
+
+.vrf-export-bar-fill {
+  height: 100%;
+  background: #1D4ED8;
+  transition: width 180ms ease;
+}
+
 .vrf-title {
   margin: 0;
   font-size: 1.24rem;
@@ -876,6 +919,19 @@
   margin: 0;
   font-size: 1.05rem;
   font-weight: 700;
+}
+
+.vrf-modal-desc {
+  margin: 10px 0 14px;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: #475569;
+}
+
+.vrf-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 /* ── Mobile Bottom Tab Bar (Thumb Zone) ───────────────────────── */

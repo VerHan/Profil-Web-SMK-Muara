@@ -158,6 +158,19 @@ async function writeVerifierLog(action, regNumber = '', summary = '') {
   }
 }
 
+export async function fsLogVerifierExport({
+  studentCount = 0,
+  embeddedImageCount = 0,
+  includeSensitiveIds = false,
+} = {}) {
+  const modeLabel = includeSensitiveIds ? 'dengan NIK & NISN' : 'tanpa NIK & NISN mentah';
+  await writeVerifierLog(
+    'EXCEL_EXPORT',
+    '',
+    `Ekspor Excel ${studentCount} siswa, ${embeddedImageCount} foto scan (${modeLabel})`
+  );
+}
+
 /* ── VERIFIER MASTER RECORDS (NO RAW NIK/KK) ───────────────────── */
 
 export async function fsListVerifierRecords() {

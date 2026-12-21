@@ -12,9 +12,13 @@ import {
 import { downloadSafeCsv } from '../../utils/csvExport';
 import { getDefaultMajorFeeMap, searchIntakeApplicants } from '../../services/verifierBridge';
 import {
+  fsGetVerifierIdentity,
   fsImportApplicantToVerifier,
+  fsListVerifierDocuments,
   fsListVerifierRecords,
+  fsLogVerifierExport,
 } from '../../services/verifierService';
+import { exportVerifierExcelWithScans } from '../../utils/verifierExcelExport';
 import { OfflineIndicator, PWAInstallButton } from '../../components/verifier/PWAInstallButton';
 import VerifierDetailDrawer from '../../components/verifier/VerifierDetailDrawer';
 import VerifierStaffPanel from '../../components/verifier/VerifierStaffPanel';
@@ -47,6 +51,9 @@ export default function VerifierAppPage() {
   const [intakeHasSearched, setIntakeHasSearched] = useState(false);
   const [intakeLoading, setIntakeLoading] = useState(false);
   const [importingReg, setImportingReg] = useState('');
+  const [exportProgress, setExportProgress] = useState(null);
+  const [showExcelModal, setShowExcelModal] = useState(false);
+  const [includeSensitiveExport, setIncludeSensitiveExport] = useState(true);
   const [banner, setBanner] = useState(null);
 
   const {
@@ -85,6 +92,51 @@ export default function VerifierAppPage() {
     const rows = buildVerifierExportRows(filteredRecords);
     const today = new Date().toISOString().slice(0, 10);
     downloadSafeCsv(rows, `rekap-verifikasi-ppdb-${today}.csv`, 'VerifikasiPPDB');
+  };
+
+  const handleOpenExcelModal = () => {
+    if (filteredRecords.length === 0 || exportProgress) return;
+    setShowExcelModal(true);
+  };
+
+  const handleConfirmExportExcel = async () => {
+    if (filteredRecords.length === 0 || exportProgress) return;
+    setShowExcelModal(false);
+    setBanner(null);
+    setExportProgress({ stage: 'init', done: 0, total: filteredRecords.length, label: 'Menyiapkan ekspor Excel...' });
+    try {
+      const result = await exportVerifierExcelWithScans(
+        filteredRecords,
+        fsListVerifierDocuments,
+        (progress) => setExportProgress(progress),
+        {
+          fetchIdentityFn: fsGetVerifierIdentity,
+          includeSensitiveIds: includeSensitiveExport,
+        }
+      );
+      await fsLogVerifierExport({
+        studentCount: result.studentCount,
+        embeddedImageCount: result.embeddedImageCount,
+        includeSensitiveIds: result.includeSensitiveIds,
+      });
+      const notes = [];
+      notes.push(`${result.studentCount} siswa`);
+      if (result.includeSensitiveIds) notes.push('termasuk NIK & NISN');
+      if (result.embeddedImageCount > 0) notes.push(`${result.embeddedImageCount} foto scan`);
+      if (result.driveLinkCount > 0) notes.push(`${result.driveLinkCount} link Drive`);
+      if (result.failedCount > 0) notes.push(`${result.failedCount} gagal memuat scan`);
+      setBanner({
+        type: result.failedCount > 0 ? 'error' : 'success',
+        text: `File Excel berhasil diunduh (${notes.join(' · ')}). Simpan di perangkat pribadi dan jangan bagikan ke grup umum.`,
+      });
+    } catch (err) {
+      setBanner({
+        type: 'error',
+        text: err?.message || 'Gagal membuat file Excel dengan gambar scan.',
+      });
+    } finally {
+      setExportProgress(null);
+    }
   };
 
   const handleSearchIntake = async (e) => {
@@ -185,14 +237,46 @@ export default function VerifierAppPage() {
                 </p>
               </div>
               <div className="vrf-page-actions">
-                <button type="button" className="vrf-btn vrf-btn-secondary" onClick={handleExportCsv} disabled={filteredRecords.length === 0}>
+                <button
+                  type="button"
+                  className="vrf-btn vrf-btn-secondary"
+                  onClick={handleExportCsv}
+                  disabled={filteredRecords.length === 0 || Boolean(exportProgress)}
+                >
                   Ekspor CSV
                 </button>
-                <button type="button" className="vrf-btn vrf-btn-primary" onClick={() => setTab('tarik')}>
+                <button
+                  type="button"
+                  className="vrf-btn vrf-btn-primary"
+                  onClick={() => setTab('tarik')}
+                  disabled={Boolean(exportProgress)}
+                >
                   Tarik Data Baru
+                </button>
+                <button
+                  type="button"
+                  className="vrf-btn vrf-btn-excel vrf-btn-span-mobile"
+                  onClick={handleOpenExcelModal}
+                  disabled={filteredRecords.length === 0 || Boolean(exportProgress)}
+                >
+                  {exportProgress ? 'Menyusun Excel...' : 'Ekspor Excel (+Scan)'}
                 </button>
               </div>
             </div>
+
+            {exportProgress && (
+              <div className="vrf-export-progress" role="status" aria-live="polite">
+                <span>{exportProgress.label}</span>
+                <div className="vrf-export-bar">
+                  <div
+                    className="vrf-export-bar-fill"
+                    style={{
+                      width: `${exportProgress.total > 0 ? Math.min(100, Math.round((exportProgress.done / exportProgress.total) * 100)) : 8}%`,
+                    }}
+                  />
+                </div>
+              </div>
+            )}
 
             <section className="vrf-summary-grid" aria-label="Ringkasan verifikasi">
               <div className="vrf-stat">
@@ -462,6 +546,52 @@ export default function VerifierAppPage() {
           onClose={() => setSelectedRecord(null)}
           onRecordUpdated={handleRecordUpdated}
         />
+      )}
+
+      {showExcelModal && (
+        <div
+          className="vrf-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="vrf-excel-modal-title"
+          onClick={() => setShowExcelModal(false)}
+        >
+          <div className="vrf-modal-card" onClick={(e) => e.stopPropagation()}>
+            <h2 id="vrf-excel-modal-title" className="vrf-modal-title">
+              Ekspor Rekap Excel ({filteredRecords.length} siswa)
+            </h2>
+            <p className="vrf-modal-desc">
+              File <strong>.xlsx</strong> ini berisi foto scan berkas siswa dan dibuat langsung di browser Anda (tidak dikirim ke server lain). Simpan file hanya di perangkat sekolah yang aman dan jangan bagikan lewat grup publik.
+            </p>
+            <label
+              className={`vrf-mini-check ${includeSensitiveExport ? 'is-checked' : ''}`}
+              style={{ width: '100%', justifyContent: 'flex-start', marginBottom: '14px' }}
+            >
+              <input
+                type="checkbox"
+                checked={includeSensitiveExport}
+                onChange={(e) => setIncludeSensitiveExport(e.target.checked)}
+              />
+              <span>Sertakan angka NIK &amp; NISN mentah (data sensitif)</span>
+            </label>
+            <div className="vrf-modal-actions">
+              <button
+                type="button"
+                className="vrf-btn vrf-btn-secondary"
+                onClick={() => setShowExcelModal(false)}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                className="vrf-btn vrf-btn-primary"
+                onClick={handleConfirmExportExcel}
+              >
+                Unduh Excel
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
