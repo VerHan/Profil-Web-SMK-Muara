@@ -102,6 +102,13 @@ export function AuthProvider({ children }) {
           error: 'Browser memblokir jendela popup login Google. Izinkan popup lalu coba lagi.',
         };
       }
+      if (code === 'auth/unauthorized-domain') {
+        const currentHost = typeof window !== 'undefined' ? window.location.hostname : '';
+        return {
+          success: false,
+          error: `Domain "${currentHost}" belum terdaftar di Authorized domains Firebase Auth (proyek optimal-concept-56t0w). Tambahkan nama domain tersebut lalu coba lagi.`,
+        };
+      }
       return { success: false, error: err?.message || 'Gagal masuk dengan akun Google.' };
     }
   }, []);
