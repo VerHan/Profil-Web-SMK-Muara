@@ -8,7 +8,6 @@ import {
   computeVerifierSummary,
   filterVerifierRecords,
   formatRupiah,
-  getPaymentStatusLabel,
 } from '../../utils/verifierLogic';
 import { downloadSafeCsv } from '../../utils/csvExport';
 import { getDefaultMajorFeeMap, searchIntakeApplicants } from '../../services/verifierBridge';
@@ -283,75 +282,72 @@ export default function VerifierAppPage() {
                     <table className="vrf-table">
                       <thead>
                         <tr>
-                          <th className="is-center" style={{ width: '44px' }}>No.</th>
+                          <th className="is-center" style={{ width: '42px' }}>No.</th>
                           <th>No. Daftar</th>
                           <th>Nama Siswa</th>
-                          <th className="is-center">Jur.</th>
-                          <th>Map</th>
-                          <th>Berkas</th>
-                          <th>Kekurangan</th>
-                          <th className="is-right">Dibayar</th>
-                          <th className="is-right">Sisa</th>
-                          <th className="is-center">Bayar</th>
+                          <th className="is-center">Ijazah</th>
+                          <th className="is-center">KK</th>
+                          <th className="is-center">Akta</th>
+                          <th className="is-center">KTP</th>
+                          <th className="is-center">KIP</th>
+                          <th className="is-center">NISN</th>
+                          <th className="is-center">NIK</th>
+                          <th className="is-right">Setoran</th>
                         </tr>
                       </thead>
                       <tbody>
-                        {filteredRecords.map((rec, idx) => (
-                          <tr
-                            key={rec.regNumber}
-                            className="vrf-table-row"
-                            tabIndex={0}
-                            role="button"
-                            aria-label={`Buka verifikasi ${rec.name}`}
-                            onClick={() => setSelectedRecord(rec)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' || e.key === ' ') {
-                                e.preventDefault();
-                                setSelectedRecord(rec);
-                              }
-                            }}
-                          >
-                            <td className="is-center vrf-mono vrf-muted">{idx + 1}</td>
-                            <td className="vrf-mono vrf-td-reg">{rec.regNumber}</td>
-                            <td className="vrf-td-name">{rec.name}</td>
-                            <td className="is-center">{rec.majorChoice}</td>
-                            <td className="vrf-td-map">{rec.mapLocation || '—'}</td>
-                            <td>
-                              {rec.completenessStatus === 'lengkap' ? (
-                                <span className="vrf-status-ok">Lengkap</span>
-                              ) : (
-                                <span className="vrf-status-warn">Kurang {rec.missingItems.length}</span>
-                              )}
-                            </td>
-                            <td
-                              className="vrf-td-missing"
-                              title={rec.missingItems.length > 0 ? rec.missingItems.join(', ') : 'Semua berkas wajib lengkap'}
+                        {filteredRecords.map((rec, idx) => {
+                          const renderMark = (done, label) =>
+                            done ? (
+                              <span className="vrf-mark-ok" title={`${label}: Ada`} aria-label={`${label} ada`}>
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                  <polyline points="20 6 9 17 4 12" />
+                                </svg>
+                              </span>
+                            ) : (
+                              <span className="vrf-mark-empty" title={`${label}: Belum`} aria-label={`${label} belum`}>
+                                —
+                              </span>
+                            );
+
+                          return (
+                            <tr
+                              key={rec.regNumber}
+                              className="vrf-table-row"
+                              onClick={() => setSelectedRecord(rec)}
                             >
-                              {rec.missingItems.length > 0 ? rec.missingItems.join(', ') : '—'}
-                            </td>
-                            <td className="is-right vrf-mono">{formatRupiah(rec.paidTotal)}</td>
-                            <td className="is-right vrf-mono">
-                              <span className={rec.remaining === 0 && rec.feeTotal > 0 ? 'vrf-status-ok' : ''}>
-                                {formatRupiah(rec.remaining)}
-                              </span>
-                            </td>
-                            <td className="is-center">
-                              <span
-                                className={
-                                  rec.paymentStatus === 'lunas'
-                                    ? 'vrf-status-ok'
-                                    : rec.paymentStatus === 'cicilan'
-                                      ? 'vrf-status-warn'
-                                      : 'vrf-muted'
-                                }
-                              >
-                                {rec.paymentStatus === 'belum_bayar'
-                                  ? 'Belum'
-                                  : getPaymentStatusLabel(rec.paymentStatus)}
-                              </span>
-                            </td>
-                          </tr>
-                        ))}
+                              <td className="is-center vrf-mono vrf-muted">{idx + 1}</td>
+                              <td className="vrf-mono vrf-td-reg">{rec.regNumber}</td>
+                              <td className="vrf-td-name-cell">
+                                <button
+                                  type="button"
+                                  className="vrf-name-card"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    setSelectedRecord(rec);
+                                  }}
+                                >
+                                  <span className="vrf-name-card-text">{rec.name}</span>
+                                  <span className="vrf-name-card-arrow" aria-hidden="true">›</span>
+                                </button>
+                              </td>
+                              <td className="is-center">{renderMark(rec.checklist?.ijazahSkl === 'ada', 'Ijazah')}</td>
+                              <td className="is-center">{renderMark(rec.checklist?.kk === 'ada', 'KK')}</td>
+                              <td className="is-center">{renderMark(rec.checklist?.akte === 'ada', 'Akta')}</td>
+                              <td className="is-center">{renderMark(rec.checklist?.ktpOrtu === 'ada', 'KTP Wali')}</td>
+                              <td className="is-center">{renderMark(rec.checklist?.kip === 'ada', 'KIP')}</td>
+                              <td className="is-center">{renderMark(Boolean(rec.hasNisn), 'NISN')}</td>
+                              <td className="is-center">{renderMark(Boolean(rec.hasNik), 'NIK')}</td>
+                              <td className="is-right vrf-mono">
+                                {rec.paidTotal > 0 ? (
+                                  <span className="vrf-status-ok">{formatRupiah(rec.paidTotal)}</span>
+                                ) : (
+                                  <span className="vrf-muted">Rp 0</span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
                       </tbody>
                     </table>
                   </div>

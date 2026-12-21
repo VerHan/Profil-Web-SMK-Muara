@@ -531,7 +531,7 @@
 
 .vrf-table {
   width: 100%;
-  min-width: 860px;
+  min-width: 780px;
   border-collapse: collapse;
   font-size: 0.82rem;
   line-height: 1.35;
@@ -547,7 +547,7 @@
   font-weight: 700;
   font-size: 0.76rem;
   text-align: left;
-  padding: 10px 12px;
+  padding: 10px 10px;
   border-bottom: 1px solid #CBD5E1;
   border-right: 1px solid #E2E8F0;
   white-space: nowrap;
@@ -558,7 +558,7 @@
 }
 
 .vrf-table tbody td {
-  padding: 10px 12px;
+  padding: 7px 10px;
   border-bottom: 1px solid #E2E8F0;
   border-right: 1px solid #F1F5F9;
   vertical-align: middle;
@@ -579,10 +579,8 @@
   background: #FCFDFE;
 }
 
-.vrf-table-row:hover,
-.vrf-table-row:focus-visible {
+.vrf-table-row:hover {
   background: #EFF6FF;
-  outline: none;
 }
 
 .vrf-table-row:last-child td {
@@ -600,29 +598,69 @@
 .vrf-td-reg {
   color: #0F254A;
   font-weight: 600;
+  font-size: 0.8rem;
 }
 
-.vrf-td-name {
+.vrf-td-name-cell {
+  min-width: 175px;
+  max-width: 240px;
+}
+
+.vrf-name-card {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  border: 1px solid #CBD5E1;
+  background: #F8FAFC;
+  color: #0F172A;
+  font-family: inherit;
+  font-size: 0.82rem;
   font-weight: 600;
-  min-width: 155px;
-  max-width: 220px;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
 }
 
-.vrf-td-map {
-  color: #475569;
-  max-width: 130px;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.vrf-name-card:hover,
+.vrf-name-card:focus-visible {
+  background: #EFF6FF;
+  border-color: #0F254A;
+  color: #0F254A;
+  outline: none;
 }
 
-.vrf-td-missing {
-  color: #475569;
-  font-size: 0.78rem;
-  max-width: 230px;
+.vrf-name-card-text {
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vrf-name-card-arrow {
+  color: #64748B;
+  font-size: 1rem;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.vrf-mark-ok {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: #DCFCE7;
+  color: #15803D;
+}
+
+.vrf-mark-empty {
+  color: #94A3B8;
+  font-weight: 700;
+  font-size: 0.9rem;
 }
 
 .vrf-empty {
