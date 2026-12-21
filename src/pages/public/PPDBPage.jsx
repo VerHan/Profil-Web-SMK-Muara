@@ -326,6 +326,7 @@ export default function PPDBPage() {
   const [stepDirection, setStepDirection] = useState('next');
   const [form, setForm] = useState(INITIAL_FORM);
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [submittedPacket, setSubmittedPacket] = useState(null);
   const [autoDownloadState, setAutoDownloadState] = useState('idle');
@@ -590,28 +591,40 @@ export default function PPDBPage() {
       return;
     }
 
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setSubmitting(true);
-    const result = await submitPPDB({
-      name: form.name.trim(),
-      gender: form.gender,
-      schoolOrigin: form.schoolOrigin.trim(),
-      majorChoice: form.majorChoice,
-      track: form.track,
-      fatherName: form.fatherName.trim(),
-      motherName: form.motherName.trim(),
-      guardianJob: form.guardianJob.trim(),
-      achievementTitle: form.track === 'Prestasi' ? form.achievementTitle.trim() : '',
-      achievementLevel: form.track === 'Prestasi' ? form.achievementLevel : '',
-      achievementProof: form.track === 'Prestasi' ? form.achievementProof.trim() : '',
-      phoneStudent: form.phoneStudent.trim(),
-      phoneParent: form.phoneParent.trim(),
-      address: form.address.trim(),
-      notes: '',
-      website: form.website,
-      challengeToken: config?.challenge?.challengeToken || config?.challenge?.token || '',
-      challengeAnswer: form.challengeAnswer.trim(),
-    });
-    setSubmitting(false);
+    let result;
+    try {
+      result = await submitPPDB({
+        name: form.name.trim(),
+        gender: form.gender,
+        schoolOrigin: form.schoolOrigin.trim(),
+        majorChoice: form.majorChoice,
+        track: form.track,
+        fatherName: form.fatherName.trim(),
+        motherName: form.motherName.trim(),
+        guardianJob: form.guardianJob.trim(),
+        achievementTitle: form.track === 'Prestasi' ? form.achievementTitle.trim() : '',
+        achievementLevel: form.track === 'Prestasi' ? form.achievementLevel : '',
+        achievementProof: form.track === 'Prestasi' ? form.achievementProof.trim() : '',
+        phoneStudent: form.phoneStudent.trim(),
+        phoneParent: form.phoneParent.trim(),
+        address: form.address.trim(),
+        notes: '',
+        website: form.website,
+        challengeToken: config?.challenge?.challengeToken || config?.challenge?.token || '',
+        challengeAnswer: form.challengeAnswer.trim(),
+      });
+    } catch (err) {
+      result = {
+        success: false,
+        error: err?.message || 'Pendaftaran belum berhasil dikirim. Silakan coba lagi sebentar.',
+      };
+    } finally {
+      submittingRef.current = false;
+      setSubmitting(false);
+    }
 
     if (result?.nextChallenge) {
       setConfig((prev) => ({ ...(prev || {}), challenge: result.nextChallenge }));

@@ -14,6 +14,10 @@
 5. **Single Public Config (`config/ppdb`)**: Public users can only `get` `config/ppdb` (no `list`, no write). Only `admin` can write/update.
 6. **Admin RBAC (`admins/{adminUid}`)**: Role checks NEVER trust client-sent role fields or custom claims. Bootstrap admin is the verified runtime owner email (`thelejendofujang@gmail.com` with `email_verified == true`), and delegated staff/admins are looked up from `/admins/{uid}` with `active == true`.
 7. **Append-Only Audit Logs (`audit_logs`)**: Staff/admins can read and append logs with `actorUid == request.auth.uid` and `createdAt == request.time`; nobody can update or delete logs.
+8. **Atomic Unique Registration Numbers (`counters` + `reg_numbers` + `ppdb`)**: Every new PPDB registration MUST atomically commit three documents inside a single Firestore transaction:
+   - Increment `/counters/ppdb_{year}` strictly by `+1` (or create with `lastNumber == 1`).
+   - Create write-once `/reg_numbers/{regNumber}` (permanently immutable; no `update`, no `delete`, no public `get`/`list`).
+   - Create `/ppdb/{registrationId}` whose `regNumber` matches both the counter and lock documents via `getAfter()`/`existsAfter()`.
 
 ## 2. The "Dirty Dozen" Attack Payloads (All Must Return `PERMISSION_DENIED`)
 1. Public `create` on `/ppdb/bad1` with `status: "Diterima"` (state shortcutting).
@@ -28,3 +32,8 @@
 10. Unverified email matching bootstrap admin accessing `/ppdb` (email spoofing attack with `email_verified: false`).
 11. Public `list` on `/berita` without filtering `isPublished == true && status == 'tayang'` (draft leak).
 12. Authenticated staff trying to `update` their own `/admins/{uid}` document to `role: "admin"` (privilege escalation).
+13. Public `create` on `/ppdb/dup` bypassing `/counters/ppdb_2026` or reusing an existing `regNumber` (atomic lock bypass).
+14. Public `update` on `/counters/ppdb_2026` jumping `lastNumber` from `5` to `999` or decrementing to `4` (sequence tampering).
+15. Public `create` on `/counters/ppdb_2099` with an out-of-range year (counter poisoning).
+16. Public `update` or `delete` on `/reg_numbers/PPDB-2026-00001` (lock destruction / reassignment).
+17. Public `list` on `/counters` or `get`/`list` on `/reg_numbers` (enumeration attack).

@@ -14,6 +14,7 @@ import {
   limit,
   orderBy,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   updateDoc,
@@ -183,10 +184,128 @@ function isValidIndonesianPhone(normalized) {
   return /^0\d{9,14}$/.test(String(normalized || ''));
 }
 
-function generateRegNumber() {
-  const year = new Date().getFullYear();
-  const suffix = Math.floor(10000 + Math.random() * 90000);
-  return `PPDB-${year}-${suffix}`;
+function getCurrentWibYear() {
+  try {
+    const fmt = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jakarta', year: 'numeric' });
+    const yr = Number(fmt.format(new Date()));
+    if (Number.isInteger(yr) && yr >= 2024 && yr <= 2100) return yr;
+  } catch {
+    /* fallback to local clock year */
+  }
+  return new Date().getFullYear();
+}
+
+function formatRegNumber(year, seq) {
+  const padded = seq < 100000 ? String(seq).padStart(5, '0') : String(seq);
+  return `PPDB-${year}-${padded}`;
+}
+
+function generateSecureDocId(prefix = 'reg') {
+  if (typeof globalThis.crypto?.randomUUID === 'function') {
+    return `${prefix}_${globalThis.crypto.randomUUID().replace(/-/g, '')}`;
+  }
+  const bytes = new Uint8Array(12);
+  if (typeof globalThis.crypto?.getRandomValues === 'function') {
+    globalThis.crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i += 1) {
+      bytes[i] = Math.floor(Math.random() * 256);
+    }
+  }
+  const rand = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  return `${prefix}_${Date.now()}_${rand}`;
+}
+
+const RETRYABLE_TX_CODES = new Set([
+  'aborted',
+  'failed-precondition',
+  'unavailable',
+  'deadline-exceeded',
+  'resource-exhausted',
+]);
+
+function waitMs(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Atomically allocates a unique, strictly monotonic registration number
+ * (`PPDB-YYYY-00001`, `PPDB-YYYY-00002`, ...) inside a single Firestore transaction
+ * spanning 3 documents:
+ *   1. /counters/ppdb_{year}       -> monotonic +1 sequence counter
+ *   2. /reg_numbers/{regNumber}    -> write-once immutable uniqueness lock
+ *   3. /ppdb/{docId}               -> student registration record
+ *
+ * Uses one deterministic `docId` across retries for idempotency and jittered
+ * exponential backoff to absorb simultaneous submission bursts smoothly.
+ */
+async function createAtomicPpdbRegistration({ docId, payloadBase, source }) {
+  const year = getCurrentWibYear();
+  const counterId = `ppdb_${year}`;
+  const counterRef = doc(db, 'counters', counterId);
+  const ppdbRef = doc(db, 'ppdb', docId);
+  const maxOuterAttempts = 4;
+
+  let lastError = null;
+  for (let attempt = 0; attempt < maxOuterAttempts; attempt += 1) {
+    try {
+      const assigned = await runTransaction(db, async (tx) => {
+        const counterSnap = await tx.get(counterRef);
+        const prevNum = counterSnap.exists() ? Number(counterSnap.data()?.lastNumber || 0) : 0;
+        if (!Number.isInteger(prevNum) || prevNum < 0 || prevNum >= 999999) {
+          throw new Error('Sequence counter PPDB berada di luar batas yang valid.');
+        }
+
+        const nextSeq = prevNum + 1;
+        const regNumber = formatRegNumber(year, nextSeq);
+        const regLockRef = doc(db, 'reg_numbers', regNumber);
+
+        const counterPayload = {
+          year,
+          lastNumber: nextSeq,
+          lastRegNumber: regNumber,
+          lastRegId: docId,
+          updatedAt: serverTimestamp(),
+        };
+
+        const lockPayload = {
+          regId: docId,
+          year,
+          seqNumber: nextSeq,
+          source,
+          createdAt: serverTimestamp(),
+        };
+
+        const ppdbPayload = {
+          ...payloadBase,
+          regNumber,
+          source,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        };
+
+        tx.set(counterRef, counterPayload);
+        tx.set(regLockRef, lockPayload);
+        tx.set(ppdbRef, ppdbPayload);
+
+        return { regNumber, seqNumber: nextSeq, year, ppdbPayload };
+      });
+
+      return assigned;
+    } catch (err) {
+      lastError = err;
+      const code = String(err?.code || '').replace(/^firestore\//, '');
+      const isRetryable = RETRYABLE_TX_CODES.has(code);
+      if (isRetryable && attempt < maxOuterAttempts - 1) {
+        const backoff = 90 * 2 ** attempt + Math.floor(Math.random() * 150);
+        await waitMs(backoff);
+        continue;
+      }
+      throw err;
+    }
+  }
+
+  throw lastError || new Error('Gagal mengalokasikan nomor pendaftaran unik.');
 }
 
 function formatTs(ts) {
@@ -609,10 +728,8 @@ export async function fsSubmitPublicPpdb(data = {}) {
     return { success: false, error: 'Alamat tempat tinggal minimal 5 huruf.' };
   }
 
-  const regNumber = generateRegNumber();
-  const docId = `reg_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-  const payload = {
-    regNumber,
+  const docId = generateSecureDocId('reg');
+  const payloadBase = {
     name,
     nisn: cleanStr(data.nisn, 20),
     gender,
@@ -630,18 +747,20 @@ export async function fsSubmitPublicPpdb(data = {}) {
     email: cleanStr(data.email, 120),
     address,
     status: 'Menunggu Verifikasi',
-    source: 'Online',
     notes: '',
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
   };
 
   try {
-    await setDoc(doc(db, 'ppdb', docId), payload);
+    const { regNumber, ppdbPayload } = await createAtomicPpdbRegistration({
+      docId,
+      payloadBase,
+      source: 'Online',
+    });
     const nowIso = new Date().toISOString();
     const record = {
-      ...payload,
+      ...ppdbPayload,
       id: docId,
+      regNumber,
       majorName: MAJOR_FULL_NAMES[majorChoice] || majorChoice,
       createdAt: nowIso,
       updatedAt: nowIso,
@@ -658,6 +777,14 @@ export async function fsSubmitPublicPpdb(data = {}) {
       message: 'Pendaftaran berhasil dikirim!',
     };
   } catch (err) {
+    const code = String(err?.code || '').replace(/^firestore\//, '');
+    if (RETRYABLE_TX_CODES.has(code)) {
+      return {
+        success: false,
+        error: 'Antrean pendaftaran sedang sangat padat. Tenang, data belum ganda — tunggu beberapa detik lalu tekan Daftar & Unduh lagi.',
+        nextChallenge: createLocalMathChallenge(),
+      };
+    }
     handleFirestoreError(err, OperationType.CREATE, `ppdb/${docId}`);
   }
 }
@@ -687,8 +814,7 @@ export async function fsSubmitOfflinePpdb(data = {}) {
   }
 
   const cfg = await fsGetPpdbConfig().catch(() => DEFAULT_PPDB_CONFIG);
-  const regNumber = generateRegNumber();
-  const docId = `off_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const docId = generateSecureDocId('off');
   const achievementLevel =
     track === 'Prestasi'
       ? ACHIEVEMENT_LEVELS.find(
@@ -696,8 +822,7 @@ export async function fsSubmitOfflinePpdb(data = {}) {
         ) || ''
       : '';
 
-  const payload = {
-    regNumber,
+  const payloadBase = {
     name,
     nisn: cleanStr(data.nisn, 20),
     gender: String(data.gender || 'L').toUpperCase() === 'P' ? 'P' : 'L',
@@ -715,19 +840,21 @@ export async function fsSubmitOfflinePpdb(data = {}) {
     email: cleanStr(data.email, 120),
     address,
     status: VALID_PPDB_STATUSES.has(data.status) ? data.status : 'Diterima',
-    source: 'Offline',
     notes: cleanStr(data.notes, 600),
-    createdAt: serverTimestamp(),
-    updatedAt: serverTimestamp(),
   };
 
   try {
-    await setDoc(doc(db, 'ppdb', docId), payload);
+    const { regNumber, ppdbPayload } = await createAtomicPpdbRegistration({
+      docId,
+      payloadBase,
+      source: 'Offline',
+    });
     await writeAuditLog('PPDB_OFFLINE_CREATE', regNumber, `${name} (${majorCode})`);
     const nowIso = new Date().toISOString();
     const record = {
-      ...payload,
+      ...ppdbPayload,
       id: docId,
+      regNumber,
       majorName: MAJOR_FULL_NAMES[majorCode] || majorCode,
       createdAt: nowIso,
       updatedAt: nowIso,
@@ -743,6 +870,13 @@ export async function fsSubmitOfflinePpdb(data = {}) {
       message: `Pendaftar loket offline ${name} (${regNumber}) berhasil dicatat.`,
     };
   } catch (err) {
+    const code = String(err?.code || '').replace(/^firestore\//, '');
+    if (RETRYABLE_TX_CODES.has(code)) {
+      return {
+        success: false,
+        error: 'Antrean pendaftaran sedang padat. Tunggu beberapa detik lalu coba simpan kembali.',
+      };
+    }
     handleFirestoreError(err, OperationType.CREATE, `ppdb/${docId}`);
   }
 }

@@ -160,6 +160,32 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["actorUid", "actorName", "action", "createdAt"]
+    },
+    "PpdbCounter": {
+      "title": "PpdbCounter",
+      "description": "Atomic per-year monotonic sequence counter ensuring collision-free PPDB registration numbers under concurrent submissions.",
+      "type": "object",
+      "properties": {
+        "year": { "type": "integer", "description": "4-digit registration year (WIB)." },
+        "lastNumber": { "type": "integer", "description": "Latest assigned sequence number (starts at 1, increments strictly by +1)." },
+        "lastRegNumber": { "type": "string", "pattern": "^PPDB-\\d{4}-\\d{5,6}$", "maxLength": 20 },
+        "lastRegId": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["year", "lastNumber", "lastRegNumber", "lastRegId", "updatedAt"]
+    },
+    "RegNumberLock": {
+      "title": "RegNumberLock",
+      "description": "Immutable write-once lock document keyed by regNumber guaranteeing global uniqueness even across deletions or retries.",
+      "type": "object",
+      "properties": {
+        "regId": { "type": "string", "maxLength": 128 },
+        "year": { "type": "integer" },
+        "seqNumber": { "type": "integer" },
+        "source": { "type": "string", "enum": ["Online", "Offline"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["regId", "year", "seqNumber", "source", "createdAt"]
     }
   },
   "firestore": {
@@ -177,7 +203,15 @@
     },
     "/ppdb/{registrationId}": {
       "schema": { "$ref": "#/entities/PpdbRegistration" },
-      "description": "PPDB/SPMB student registrations (public create-only; read/update restricted to admin/staff; delete admin-only)."
+      "description": "PPDB/SPMB student registrations (public create-only with atomic counter + lock; read/update restricted to admin/staff; delete admin-only)."
+    },
+    "/counters/{counterId}": {
+      "schema": { "$ref": "#/entities/PpdbCounter" },
+      "description": "Atomic per-year sequence counter (ppdb_YYYY). Strictly monotonic +1 coupled with atomic ppdb & reg_numbers writes."
+    },
+    "/reg_numbers/{regNumber}": {
+      "schema": { "$ref": "#/entities/RegNumberLock" },
+      "description": "Write-once global uniqueness lock keyed by registration number. No public read/list; no update/delete."
     },
     "/audit_logs/{logId}": {
       "schema": { "$ref": "#/entities/AuditLog" },

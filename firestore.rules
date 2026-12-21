@@ -55,6 +55,14 @@ service cloud.firestore {
         );
     }
 
+    function formatRegSeq(n) {
+      return n < 10 ? '0000' + string(n)
+        : n < 100 ? '000' + string(n)
+        : n < 1000 ? '00' + string(n)
+        : n < 10000 ? '0' + string(n)
+        : string(n);
+    }
+
     // ── Validation Blueprints ───────────────────────────────────────
     function isValidOptionalString(data, key, maxLen) {
       return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
@@ -194,6 +202,43 @@ service cloud.firestore {
         );
     }
 
+    function isValidPpdbCounter(data, counterId) {
+      return counterId.matches('^ppdb_\\d{4}$')
+        && data.keys().hasAll(['year', 'lastNumber', 'lastRegNumber', 'lastRegId', 'updatedAt'])
+        && data.keys().hasOnly(['year', 'lastNumber', 'lastRegNumber', 'lastRegId', 'updatedAt'])
+        && data.year is int
+        && data.year >= request.time.year() - 1
+        && data.year <= request.time.year() + 1
+        && string(data.year) == counterId.split('_')[1]
+        && data.lastNumber is int
+        && data.lastNumber >= 1
+        && data.lastNumber <= 999999
+        && data.lastRegNumber is string
+        && data.lastRegNumber.size() <= 20
+        && data.lastRegNumber == 'PPDB-' + string(data.year) + '-' + formatRegSeq(data.lastNumber)
+        && isValidId(data.lastRegId)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRegNumberLock(data, regNumber) {
+      return regNumber is string
+        && regNumber.size() <= 20
+        && regNumber.matches('^PPDB-\\d{4}-\\d{5,6}$')
+        && data.keys().hasAll(['regId', 'year', 'seqNumber', 'source', 'createdAt'])
+        && data.keys().hasOnly(['regId', 'year', 'seqNumber', 'source', 'createdAt'])
+        && isValidId(data.regId)
+        && data.year is int
+        && data.year >= request.time.year() - 1
+        && data.year <= request.time.year() + 1
+        && string(data.year) == regNumber.split('-')[1]
+        && data.seqNumber is int
+        && data.seqNumber >= 1
+        && data.seqNumber <= 999999
+        && regNumber == 'PPDB-' + string(data.year) + '-' + formatRegSeq(data.seqNumber)
+        && data.source in ['Online', 'Offline']
+        && data.createdAt is timestamp;
+    }
+
     function isValidAuditLog(data) {
       return data.keys().hasAll(['actorUid', 'actorName', 'action', 'createdAt'])
         && data.keys().hasOnly(['actorUid', 'actorName', 'action', 'target', 'detail', 'createdAt'])
@@ -291,6 +336,46 @@ service cloud.firestore {
       allow delete: if isValidId(articleId) && isAdmin();
     }
 
+    // ── Atomic PPDB Sequence Counters (ppdb_YYYY) ───────────────────
+    match /counters/{counterId} {
+      allow get: if isValidId(counterId) && counterId.matches('^ppdb_\\d{4}$');
+      allow list: if false;
+      allow create: if isValidId(counterId)
+        && isValidPpdbCounter(incoming(), counterId)
+        && incoming().updatedAt == request.time
+        && incoming().lastNumber == 1
+        && !exists(/databases/$(database)/documents/ppdb/$(incoming().lastRegId))
+        && existsAfter(/databases/$(database)/documents/ppdb/$(incoming().lastRegId))
+        && getAfter(/databases/$(database)/documents/ppdb/$(incoming().lastRegId)).data.regNumber == incoming().lastRegNumber
+        && existsAfter(/databases/$(database)/documents/reg_numbers/$(incoming().lastRegNumber));
+      allow update: if isValidId(counterId)
+        && isValidPpdbCounter(incoming(), counterId)
+        && incoming().updatedAt == request.time
+        && incoming().year == existing().year
+        && incoming().lastNumber == existing().lastNumber + 1
+        && incoming().diff(existing()).affectedKeys().hasOnly(['lastNumber', 'lastRegNumber', 'lastRegId', 'updatedAt'])
+        && !exists(/databases/$(database)/documents/ppdb/$(incoming().lastRegId))
+        && existsAfter(/databases/$(database)/documents/ppdb/$(incoming().lastRegId))
+        && getAfter(/databases/$(database)/documents/ppdb/$(incoming().lastRegId)).data.regNumber == incoming().lastRegNumber
+        && existsAfter(/databases/$(database)/documents/reg_numbers/$(incoming().lastRegNumber));
+      allow delete: if false;
+    }
+
+    // ── Immutable Registration Number Locks ─────────────────────────
+    match /reg_numbers/{regNumber} {
+      allow get: if isValidId(regNumber) && isStaffOrAdmin();
+      allow list: if false;
+      allow create: if isValidId(regNumber)
+        && isValidRegNumberLock(incoming(), regNumber)
+        && incoming().createdAt == request.time
+        && !exists(/databases/$(database)/documents/reg_numbers/$(regNumber))
+        && !exists(/databases/$(database)/documents/ppdb/$(incoming().regId))
+        && getAfter(/databases/$(database)/documents/ppdb/$(incoming().regId)).data.regNumber == regNumber
+        && getAfter(/databases/$(database)/documents/ppdb/$(incoming().regId)).data.source == incoming().source
+        && getAfter(/databases/$(database)/documents/counters/$('ppdb_' + string(incoming().year))).data.lastRegNumber == regNumber;
+      allow update, delete: if false;
+    }
+
     // ── PPDB Student Registrations (PII Protected) ──────────────────
     match /ppdb/{registrationId} {
       allow get: if isValidId(registrationId) && isStaffOrAdmin();
@@ -311,7 +396,10 @@ service cloud.firestore {
             && incoming().source == 'Offline'
             && isStaffOrAdmin()
           )
-        );
+        )
+        && getAfter(/databases/$(database)/documents/reg_numbers/$(incoming().regNumber)).data.regId == registrationId
+        && getAfter(/databases/$(database)/documents/counters/$('ppdb_' + incoming().regNumber.split('-')[1])).data.lastRegNumber == incoming().regNumber
+        && getAfter(/databases/$(database)/documents/counters/$('ppdb_' + incoming().regNumber.split('-')[1])).data.lastRegId == registrationId;
       allow update: if isValidId(registrationId)
         && isValidPpdbBase(incoming())
         && isStaffOrAdmin()
