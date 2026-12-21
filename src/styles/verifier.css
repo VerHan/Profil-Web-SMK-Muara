@@ -508,6 +508,123 @@
   width: 100%;
 }
 
+/* ── Compact Excel-Style Spreadsheet Table ────────────────────── */
+.vrf-table-meta {
+  padding: 9px 14px;
+  border-bottom: 1px solid #E2E8F0;
+  background: #F8FAFC;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: #334155;
+}
+
+.vrf-table-wrap {
+  width: 100%;
+  max-height: 62vh;
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.vrf-table {
+  width: 100%;
+  min-width: 860px;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: #0F172A;
+}
+
+.vrf-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: #F1F5F9;
+  color: #334155;
+  font-weight: 700;
+  font-size: 0.76rem;
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid #CBD5E1;
+  border-right: 1px solid #E2E8F0;
+  white-space: nowrap;
+}
+
+.vrf-table thead th:last-child {
+  border-right: none;
+}
+
+.vrf-table tbody td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #E2E8F0;
+  border-right: 1px solid #F1F5F9;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.vrf-table tbody td:last-child {
+  border-right: none;
+}
+
+.vrf-table-row {
+  background: #FFFFFF;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.vrf-table-row:nth-child(even) {
+  background: #FCFDFE;
+}
+
+.vrf-table-row:hover,
+.vrf-table-row:focus-visible {
+  background: #EFF6FF;
+  outline: none;
+}
+
+.vrf-table-row:last-child td {
+  border-bottom: none;
+}
+
+.vrf-table .is-center {
+  text-align: center;
+}
+
+.vrf-table .is-right {
+  text-align: right;
+}
+
+.vrf-td-reg {
+  color: #0F254A;
+  font-weight: 600;
+}
+
+.vrf-td-name {
+  font-weight: 600;
+  min-width: 155px;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vrf-td-map {
+  color: #475569;
+  max-width: 130px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.vrf-td-missing {
+  color: #475569;
+  font-size: 0.78rem;
+  max-width: 230px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .vrf-empty {
   padding: 36px 20px;
   text-align: center;
@@ -1184,6 +1301,11 @@
   .vrf-seg-btn {
     flex: 1 1 auto;
     font-size: 0.82rem;
+  }
+
+  .vrf-table-wrap {
+    max-height: calc(100vh - 300px);
+    min-height: 300px;
   }
 
   .vrf-field-grid {

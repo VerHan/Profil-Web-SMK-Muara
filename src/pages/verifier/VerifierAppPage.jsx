@@ -272,52 +272,90 @@ export default function VerifierAppPage() {
                     : 'Tidak ada siswa yang cocok dengan kata kunci atau filter saat ini.'}
                 </div>
               ) : (
-                filteredRecords.map((rec) => (
-                  <button
-                    key={rec.regNumber}
-                    type="button"
-                    className="vrf-list-row"
-                    onClick={() => setSelectedRecord(rec)}
-                  >
-                    <div className="vrf-row-primary">
-                      <div className="vrf-row-name">{rec.name}</div>
-                      <div className="vrf-meta-line">
-                        <span className="vrf-mono" style={{ color: '#0F254A', fontWeight: 600 }}>
-                          {rec.regNumber}
-                        </span>
-                        <span className="vrf-sep">·</span>
-                        <span>{rec.majorChoice}</span>
-                        <span className="vrf-sep">·</span>
-                        <span>{rec.schoolOrigin}</span>
-                        {rec.mapLocation && (
-                          <>
-                            <span className="vrf-sep">·</span>
-                            <span>{rec.mapLocation}</span>
-                          </>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="vrf-row-missing">
-                      {rec.completenessStatus === 'lengkap' ? (
-                        <span className="vrf-status-ok">Berkas lengkap</span>
-                      ) : (
-                        <span className="vrf-status-warn">
-                          Kurang: {rec.missingItems.join(', ')}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="vrf-row-pay">
-                      <span className="vrf-row-pay-amt">{formatRupiah(rec.paidTotal)}</span>
-                      <span className="vrf-muted vrf-row-pay-sub">
-                        {rec.paymentStatus === 'lunas'
-                          ? 'Lunas'
-                          : `${getPaymentStatusLabel(rec.paymentStatus)} · Sisa ${formatRupiah(rec.remaining)}`}
-                      </span>
-                    </div>
-                  </button>
-                ))
+                <>
+                  <div className="vrf-table-meta">
+                    <span>
+                      Menampilkan <strong>{filteredRecords.length}</strong> dari {records.length} siswa
+                    </span>
+                    <span className="vrf-muted">Ketuk baris untuk verifikasi</span>
+                  </div>
+                  <div className="vrf-table-wrap">
+                    <table className="vrf-table">
+                      <thead>
+                        <tr>
+                          <th className="is-center" style={{ width: '44px' }}>No.</th>
+                          <th>No. Daftar</th>
+                          <th>Nama Siswa</th>
+                          <th className="is-center">Jur.</th>
+                          <th>Map</th>
+                          <th>Berkas</th>
+                          <th>Kekurangan</th>
+                          <th className="is-right">Dibayar</th>
+                          <th className="is-right">Sisa</th>
+                          <th className="is-center">Bayar</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredRecords.map((rec, idx) => (
+                          <tr
+                            key={rec.regNumber}
+                            className="vrf-table-row"
+                            tabIndex={0}
+                            role="button"
+                            aria-label={`Buka verifikasi ${rec.name}`}
+                            onClick={() => setSelectedRecord(rec)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                setSelectedRecord(rec);
+                              }
+                            }}
+                          >
+                            <td className="is-center vrf-mono vrf-muted">{idx + 1}</td>
+                            <td className="vrf-mono vrf-td-reg">{rec.regNumber}</td>
+                            <td className="vrf-td-name">{rec.name}</td>
+                            <td className="is-center">{rec.majorChoice}</td>
+                            <td className="vrf-td-map">{rec.mapLocation || '—'}</td>
+                            <td>
+                              {rec.completenessStatus === 'lengkap' ? (
+                                <span className="vrf-status-ok">Lengkap</span>
+                              ) : (
+                                <span className="vrf-status-warn">Kurang {rec.missingItems.length}</span>
+                              )}
+                            </td>
+                            <td
+                              className="vrf-td-missing"
+                              title={rec.missingItems.length > 0 ? rec.missingItems.join(', ') : 'Semua berkas wajib lengkap'}
+                            >
+                              {rec.missingItems.length > 0 ? rec.missingItems.join(', ') : '—'}
+                            </td>
+                            <td className="is-right vrf-mono">{formatRupiah(rec.paidTotal)}</td>
+                            <td className="is-right vrf-mono">
+                              <span className={rec.remaining === 0 && rec.feeTotal > 0 ? 'vrf-status-ok' : ''}>
+                                {formatRupiah(rec.remaining)}
+                              </span>
+                            </td>
+                            <td className="is-center">
+                              <span
+                                className={
+                                  rec.paymentStatus === 'lunas'
+                                    ? 'vrf-status-ok'
+                                    : rec.paymentStatus === 'cicilan'
+                                      ? 'vrf-status-warn'
+                                      : 'vrf-muted'
+                                }
+                              >
+                                {rec.paymentStatus === 'belum_bayar'
+                                  ? 'Belum'
+                                  : getPaymentStatusLabel(rec.paymentStatus)}
+                              </span>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               )}
             </div>
           </>
