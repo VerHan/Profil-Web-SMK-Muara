@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  CHECKLIST_ITEMS,
   computeCompleteness,
   computePaymentSummary,
   formatRupiah,
@@ -14,11 +13,22 @@ import {
   fsListVerifierDocuments,
   fsListVerifierPayments,
   fsRecordVerifierPayment,
+  fsSaveQuickVerification,
   fsSaveVerifierDocument,
-  fsSaveVerifierIdentity,
-  fsUpdateVerifierWorkspace,
 } from '../../services/verifierService';
 import { compressEditorialPhoto } from '../../utils/imageCompress';
+
+const SCAN_ITEMS = [
+  { key: 'ijazahSkl', label: 'Scan Ijazah / SKL' },
+  { key: 'kk', label: 'Scan Kartu Keluarga (KK)' },
+  { key: 'ktpOrtu', label: 'Scan KTP Orang Tua / Wali' },
+];
+
+const EXTRA_CHECK_ITEMS = [
+  { key: 'formulirFisik', label: 'Formulir Fisik' },
+  { key: 'akte', label: 'Akte Kelahiran' },
+  { key: 'pasFoto', label: 'Pas Foto 3×4' },
+];
 
 function buildWaHref(rawPhone) {
   const digits = String(rawPhone || '').replace(/[^\d]/g, '');
@@ -27,8 +37,15 @@ function buildWaHref(rawPhone) {
   return `https://wa.me/${intl}`;
 }
 
+function getDigitCounterClass(value, target) {
+  const len = String(value || '').length;
+  if (len === 0) return 'vrf-counter';
+  return len === target ? 'vrf-counter is-ok' : 'vrf-counter is-warn';
+}
+
 export default function VerifierDetailDrawer({ record, onClose, onRecordUpdated }) {
   const [localRecord, setLocalRecord] = useState(record);
+  const [draftChecklist, setDraftChecklist] = useState(() => ({ ...(record?.checklist || {}) }));
   const [mapLocation, setMapLocation] = useState(record?.mapLocation || '');
   const [notes, setNotes] = useState(record?.notes || '');
   const [feeInput, setFeeInput] = useState(String(record?.feeTotal || 0));
@@ -37,14 +54,16 @@ export default function VerifierDetailDrawer({ record, onClose, onRecordUpdated 
   const [nik, setNik] = useState('');
   const [noKk, setNoKk] = useState('');
   const [nisn, setNisn] = useState('');
-  const [showSensitive, setShowSensitive] = useState(false);
+  const [editingNisn, setEditingNisn] = useState(false);
+  const [editingKkIds, setEditingKkIds] = useState(false);
   const [idLoading, setIdLoading] = useState(true);
-  const [idSaving, setIdSaving] = useState(false);
+  const [quickSaving, setQuickSaving] = useState(false);
+  const [extraSaving, setExtraSaving] = useState(false);
 
-  // Per-document detail metadata & optional compressed scan preview
+  // Per-document scan metadata & instant upload state
   const [docMap, setDocMap] = useState({});
-  const [expandedDoc, setExpandedDoc] = useState('');
-  const [docSavingKey, setDocSavingKey] = useState('');
+  const [scanUploadingKey, setScanUploadingKey] = useState('');
+  const [linkOpenKey, setLinkOpenKey] = useState('');
 
   // Append-only payments ledger
   const [payments, setPayments] = useState([]);
@@ -54,21 +73,24 @@ export default function VerifierDetailDrawer({ record, onClose, onRecordUpdated 
   const [payDate, setPayDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [payReceipt, setPayReceipt] = useState('');
   const [payNote, setPayNote] = useState('');
+  const [showPayExtra, setShowPayExtra] = useState(false);
   const [paySaving, setPaySaving] = useState(false);
 
-  const [workspaceSaving, setWorkspaceSaving] = useState(false);
   const [feedback, setFeedback] = useState(null);
 
   useEffect(() => {
     if (!record?.regNumber) return;
     let active = true;
     setLocalRecord(record);
+    setDraftChecklist({ ...(record.checklist || {}) });
     setMapLocation(record.mapLocation || '');
     setNotes(record.notes || '');
     setFeeInput(String(record.feeTotal || 0));
-    setShowSensitive(false);
+    setEditingNisn(false);
+    setEditingKkIds(false);
+    setLinkOpenKey('');
+    setShowPayExtra(false);
     setFeedback(null);
-    setExpandedDoc('');
     setIdLoading(true);
     setPayLoading(true);
 
@@ -79,15 +101,21 @@ export default function VerifierDetailDrawer({ record, onClose, onRecordUpdated 
     ])
       .then(([identity, docs, payRows]) => {
         if (!active) return;
-        setNik(identity.nik || '');
-        setNoKk(identity.noKk || '');
-        setNisn(identity.nisn || '');
+        const nextNik = identity?.nik || '';
+        const nextKk = identity?.noKk || '';
+        const nextNisn = identity?.nisn || '';
+        setNik(nextNik);
+        setNoKk(nextKk);
+        setNisn(nextNisn);
+        // Open input immediately when missing, keep masked when already saved
+        setEditingNisn(nextNisn.length !== 10);
+        setEditingKkIds(nextNik.length !== 16 || nextKk.length !== 16);
         setDocMap(docs || {});
         setPayments(Array.isArray(payRows) ? payRows : []);
       })
       .catch(() => {
         if (!active) return;
-        setFeedback({ type: 'error', text: 'Sebagian detail gagal dimuat. Periksa koneksi internet Anda.' });
+        setFeedback({ type: 'error', text: 'Sebagian detail gagal dimuat. Periksa koneksi Anda.' });
       })
       .finally(() => {
         if (!active) return;
@@ -102,6 +130,8 @@ export default function VerifierDetailDrawer({ record, onClose, onRecordUpdated 
 
   if (!localRecord) return null;
 
+  const hasIjazah = draftChecklist.ijazahSkl === 'ada';
+  const hasKk = draftChecklist.kk === 'ada';
   const paySummary = computePaymentSummary(localRecord.feeTotal, localRecord.paidTotal);
   const completeness = computeCompleteness(localRecord.checklist, {
     hasNik: localRecord.hasNik,
@@ -109,110 +139,178 @@ export default function VerifierDetailDrawer({ record, onClose, onRecordUpdated 
     hasNisn: localRecord.hasNisn,
   });
 
-  const handleSaveWorkspace = async (overrideChecklist = null) => {
+  const extraDoneCount = EXTRA_CHECK_ITEMS.filter(
+    (item) => (draftChecklist[item.key] || 'belum') === 'ada'
+  ).length;
+
+  const toggleMainDoc = (key, checked) => {
+    setDraftChecklist((prev) => ({ ...prev, [key]: checked ? 'ada' : 'belum' }));
+    if (key === 'ijazahSkl' && checked && nisn.length !== 10) {
+      setEditingNisn(true);
+    }
+    if (key === 'kk' && checked && (nik.length !== 16 || noKk.length !== 16)) {
+      setEditingKkIds(true);
+    }
+  };
+
+  const handleSaveMain = async (e) => {
+    e.preventDefault();
     setFeedback(null);
-    setWorkspaceSaving(true);
+    setQuickSaving(true);
+    try {
+      const res = await fsSaveQuickVerification(localRecord.regNumber, {
+        checklist: draftChecklist,
+        nik,
+        noKk,
+        nisn,
+      });
+      if (!res?.success) {
+        setFeedback({ type: 'error', text: res?.error || 'Gagal menyimpan data verifikasi.' });
+        return;
+      }
+      if (res.record) {
+        setLocalRecord(res.record);
+        setDraftChecklist({ ...(res.record.checklist || {}) });
+        onRecordUpdated?.(res.record);
+      }
+      if (res.identity) {
+        setNik(res.identity.nik);
+        setNoKk(res.identity.noKk);
+        setNisn(res.identity.nisn);
+        if (res.identity.nisn.length === 10) setEditingNisn(false);
+        if (res.identity.nik.length === 16 && res.identity.noKk.length === 16) {
+          setEditingKkIds(false);
+        }
+      }
+      setFeedback({ type: 'success', text: 'Identitas & berkas utama tersimpan.' });
+    } catch (err) {
+      setFeedback({ type: 'error', text: err?.message || 'Gagal menyimpan data verifikasi.' });
+    } finally {
+      setQuickSaving(false);
+    }
+  };
+
+  const handleSaveExtra = async () => {
+    setFeedback(null);
+    setExtraSaving(true);
     try {
       const nextFee = Math.max(0, Math.round(Number(String(feeInput).replace(/[^\d]/g, '')) || 0));
-      const res = await fsUpdateVerifierWorkspace(localRecord.regNumber, {
+      const res = await fsSaveQuickVerification(localRecord.regNumber, {
+        checklist: draftChecklist,
         mapLocation,
         notes,
         feeTotal: nextFee,
-        checklist: overrideChecklist || localRecord.checklist,
       });
       if (res?.success && res.record) {
         setLocalRecord(res.record);
+        setDraftChecklist({ ...(res.record.checklist || {}) });
         onRecordUpdated?.(res.record);
-        setFeedback({ type: 'success', text: res.message });
+        setFeedback({ type: 'success', text: 'Lokasi map, berkas lain & catatan tersimpan.' });
       }
     } catch (err) {
-      setFeedback({ type: 'error', text: err?.message || 'Gagal menyimpan perubahan berkas.' });
+      setFeedback({ type: 'error', text: err?.message || 'Gagal menyimpan rincian tambahan.' });
     } finally {
-      setWorkspaceSaving(false);
+      setExtraSaving(false);
     }
   };
 
-  const handleQuickChecklist = async (docKey, nextStatus) => {
-    const nextChecklist = { ...(localRecord.checklist || {}), [docKey]: nextStatus };
-    setLocalRecord((prev) => ({ ...prev, checklist: nextChecklist }));
-    await handleSaveWorkspace(nextChecklist);
-  };
-
-  const handleDocFieldChange = (docKey, field, value) => {
-    setDocMap((prev) => ({
-      ...prev,
-      [docKey]: {
-        ...(prev[docKey] || { docKey, status: localRecord.checklist?.[docKey] || 'belum', note: '', scanRef: '', scanDataUrl: '' }),
-        [field]: value,
-      },
-    }));
-  };
-
-  const handleDocFileChange = async (docKey, file) => {
+  const handleScanPick = async (docKey, file) => {
     if (!file) return;
     setFeedback(null);
+    setScanUploadingKey(docKey);
     try {
       const compressed = await compressEditorialPhoto(file);
-      handleDocFieldChange(docKey, 'scanDataUrl', compressed.dataUrl);
-      handleDocFieldChange(docKey, 'clearScanDataUrl', false);
+      const currentDoc = docMap[docKey] || {};
+      const nextStatus = 'ada';
+      const res = await fsSaveVerifierDocument(localRecord.regNumber, docKey, {
+        status: nextStatus,
+        note: currentDoc.note || '',
+        scanRef: currentDoc.scanRef || '',
+        scanDataUrl: compressed.dataUrl,
+      });
+      if (!res?.success) {
+        setFeedback({ type: 'error', text: res?.error || 'Gagal menyimpan scan berkas.' });
+        return;
+      }
+      setDocMap((prev) => ({
+        ...prev,
+        [docKey]: {
+          ...currentDoc,
+          docKey,
+          status: nextStatus,
+          scanDataUrl: compressed.dataUrl,
+        },
+      }));
+      if (res.record) {
+        setLocalRecord(res.record);
+        setDraftChecklist((prev) => ({ ...prev, [docKey]: nextStatus }));
+        onRecordUpdated?.(res.record);
+      }
       setFeedback({
         type: 'success',
-        text: `Scan foto siap disimpan (${compressed.compressedSizeKb} KB). Klik "Simpan Detail" untuk mengunggah.`,
+        text: `Scan tersimpan (${compressed.compressedSizeKb} KB).`,
       });
     } catch (err) {
-      setFeedback({ type: 'error', text: err?.message || 'Foto scan tidak valid.' });
+      setFeedback({ type: 'error', text: err?.message || 'Gagal mengunggah foto scan.' });
+    } finally {
+      setScanUploadingKey('');
     }
   };
 
-  const handleSaveDocDetail = async (docKey) => {
-    const d = docMap[docKey] || {};
-    const status = localRecord.checklist?.[docKey] || d.status || 'belum';
+  const handleRemoveScan = async (docKey) => {
     setFeedback(null);
-    setDocSavingKey(docKey);
+    setScanUploadingKey(docKey);
     try {
+      const currentDoc = docMap[docKey] || {};
+      const keepStatus = draftChecklist[docKey] || currentDoc.status || 'belum';
       const res = await fsSaveVerifierDocument(localRecord.regNumber, docKey, {
-        status,
-        note: d.note || '',
-        scanRef: d.scanRef || '',
-        scanDataUrl: d.scanDataUrl || '',
-        clearScanDataUrl: Boolean(d.clearScanDataUrl),
+        status: keepStatus,
+        note: currentDoc.note || '',
+        scanRef: currentDoc.scanRef || '',
+        clearScanDataUrl: true,
       });
-      if (!res.success) {
-        setFeedback({ type: 'error', text: res.error });
+      if (!res?.success) {
+        setFeedback({ type: 'error', text: res?.error || 'Gagal menghapus foto scan.' });
         return;
       }
-      if (res.record) {
-        setLocalRecord(res.record);
-        onRecordUpdated?.(res.record);
-      }
-      setFeedback({ type: 'success', text: res.message });
+      setDocMap((prev) => ({
+        ...prev,
+        [docKey]: { ...currentDoc, scanDataUrl: '' },
+      }));
+      setFeedback({ type: 'success', text: 'Foto scan dihapus.' });
     } catch (err) {
-      setFeedback({ type: 'error', text: err?.message || 'Gagal menyimpan detail berkas.' });
+      setFeedback({ type: 'error', text: err?.message || 'Gagal menghapus foto scan.' });
     } finally {
-      setDocSavingKey('');
+      setScanUploadingKey('');
     }
   };
 
-  const handleSaveIdentity = async (e) => {
-    e.preventDefault();
+  const handleSaveScanLink = async (docKey) => {
     setFeedback(null);
-    setIdSaving(true);
+    setScanUploadingKey(docKey);
     try {
-      const res = await fsSaveVerifierIdentity(localRecord.regNumber, { nik, noKk, nisn });
-      if (!res.success) {
-        setFeedback({ type: 'error', text: res.error });
+      const currentDoc = docMap[docKey] || {};
+      const nextStatus = currentDoc.scanRef ? 'ada' : (draftChecklist[docKey] || 'belum');
+      const res = await fsSaveVerifierDocument(localRecord.regNumber, docKey, {
+        status: nextStatus,
+        note: currentDoc.note || '',
+        scanRef: currentDoc.scanRef || '',
+      });
+      if (!res?.success) {
+        setFeedback({ type: 'error', text: res?.error || 'Tautan scan tidak valid.' });
         return;
       }
       if (res.record) {
         setLocalRecord(res.record);
+        setDraftChecklist((prev) => ({ ...prev, [docKey]: nextStatus }));
         onRecordUpdated?.(res.record);
       }
-      setShowSensitive(false);
-      setFeedback({ type: 'success', text: res.message });
+      setLinkOpenKey('');
+      setFeedback({ type: 'success', text: 'Tautan scan tersimpan.' });
     } catch (err) {
-      setFeedback({ type: 'error', text: err?.message || 'Gagal menyimpan identitas sensitif.' });
+      setFeedback({ type: 'error', text: err?.message || 'Gagal menyimpan tautan scan.' });
     } finally {
-      setIdSaving(false);
+      setScanUploadingKey('');
     }
   };
 
@@ -228,13 +326,14 @@ export default function VerifierDetailDrawer({ record, onClose, onRecordUpdated 
         receiptNo: payReceipt,
         note: payNote,
       });
-      if (!res.success) {
-        setFeedback({ type: 'error', text: res.error });
+      if (!res?.success) {
+        setFeedback({ type: 'error', text: res?.error || 'Gagal mencatat pembayaran.' });
         return;
       }
       setPayAmount('');
       setPayReceipt('');
       setPayNote('');
+      setShowPayExtra(false);
       if (res.record) {
         setLocalRecord(res.record);
         onRecordUpdated?.(res.record);
@@ -242,7 +341,7 @@ export default function VerifierDetailDrawer({ record, onClose, onRecordUpdated 
       if (res.payment) {
         setPayments((prev) => [res.payment, ...prev]);
       }
-      setFeedback({ type: 'success', text: res.message });
+      setFeedback({ type: 'success', text: 'Setoran tercatat.' });
     } catch (err) {
       setFeedback({ type: 'error', text: err?.message || 'Gagal mencatat pembayaran.' });
     } finally {
@@ -266,10 +365,10 @@ export default function VerifierDetailDrawer({ record, onClose, onRecordUpdated 
       <div className="vrf-drawer">
         <header className="vrf-drawer-head">
           <div style={{ minWidth: 0 }}>
-            <div className="vrf-mono" style={{ fontSize: '0.82rem', color: '#0F254A', fontWeight: 600 }}>
+            <div className="vrf-mono" style={{ fontSize: '0.8rem', color: '#0F254A', fontWeight: 600 }}>
               {localRecord.regNumber}
             </div>
-            <h2 style={{ margin: '4px 0 0', fontSize: '1.15rem', fontWeight: 700, color: '#0F172A' }}>
+            <h2 style={{ margin: '2px 0 0', fontSize: '1.12rem', fontWeight: 700, color: '#0F172A' }}>
               {localRecord.name}
             </h2>
             <div className="vrf-meta-line" style={{ marginTop: '4px' }}>
@@ -279,59 +378,9 @@ export default function VerifierDetailDrawer({ record, onClose, onRecordUpdated 
               <span className="vrf-sep">·</span>
               <span className={completeness.status === 'lengkap' ? 'vrf-status-ok' : 'vrf-status-warn'}>
                 {completeness.status === 'lengkap'
-                  ? 'Berkas Lengkap'
-                  : `Kurang ${completeness.missingItems.length} Item`}
+                  ? 'Lengkap'
+                  : `Kurang ${completeness.missingItems.length}`}
               </span>
-            </div>
-          </div>
-          <button type="button" className="vrf-btn vrf-btn-secondary" onClick={onClose}>
-            Tutup
-          </button>
-        </header>
-
-        <div className="vrf-drawer-body">
-          {feedback && (
-            <div
-              role={feedback.type === 'error' ? 'alert' : 'status'}
-              className={`vrf-alert ${feedback.type === 'error' ? 'vrf-alert-error' : 'vrf-alert-success'}`}
-            >
-              {feedback.text}
-            </div>
-          )}
-
-          {/* Ringkasan Kekurangan & Kontak Cepat */}
-          <section className="vrf-section">
-            <h3 className="vrf-section-title">Posisi Map &amp; Kontak</h3>
-            {completeness.missingItems.length > 0 && (
-              <div className="vrf-alert vrf-alert-warn">
-                <strong>Kekurangan saat ini:</strong> {completeness.missingItems.join(', ')}
-              </div>
-            )}
-            <div className="vrf-field-grid">
-              <div>
-                <label className="vrf-label" htmlFor="vrf-map-loc">Lokasi Map Fisik (Rak / Urutan)</label>
-                <input
-                  id="vrf-map-loc"
-                  className="vrf-input"
-                  value={mapLocation}
-                  onChange={(e) => setMapLocation(e.target.value)}
-                  placeholder="Contoh: Rak A - Map 12"
-                  maxLength={60}
-                />
-              </div>
-              <div>
-                <label className="vrf-label" htmlFor="vrf-fee-total">Total Biaya Daftar Ulang (Rp)</label>
-                <input
-                  id="vrf-fee-total"
-                  className="vrf-input vrf-mono"
-                  inputMode="numeric"
-                  value={feeInput}
-                  onChange={(e) => setFeeInput(normalizeDigits(e.target.value, 9))}
-                />
-              </div>
-            </div>
-            <div className="vrf-meta-line">
-              <span>Ortu: {localRecord.fatherName || '-'} / {localRecord.motherName || '-'}</span>
               {studentWa && (
                 <>
                   <span className="vrf-sep">·</span>
@@ -349,156 +398,333 @@ export default function VerifierDetailDrawer({ record, onClose, onRecordUpdated 
                 </>
               )}
             </div>
-            <div>
-              <button
-                type="button"
-                className="vrf-btn vrf-btn-primary"
-                disabled={workspaceSaving}
-                onClick={() => handleSaveWorkspace()}
-              >
-                {workspaceSaving ? 'Menyimpan...' : 'Simpan Lokasi Map & Biaya'}
-              </button>
-            </div>
-          </section>
+          </div>
+          <button type="button" className="vrf-btn vrf-btn-secondary" onClick={onClose}>
+            Tutup
+          </button>
+        </header>
 
-          {/* Checklist Kelengkapan Berkas */}
-          <section className="vrf-section">
+        <div className="vrf-drawer-body">
+          {feedback && (
+            <div
+              role={feedback.type === 'error' ? 'alert' : 'status'}
+              className={`vrf-alert ${feedback.type === 'error' ? 'vrf-alert-error' : 'vrf-alert-success'}`}
+            >
+              {feedback.text}
+            </div>
+          )}
+
+          {/* 1. BERKAS UTAMA & INPUT IDENTITAS (Centang → Muncul Input) */}
+          <form onSubmit={handleSaveMain} className="vrf-section">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px' }}>
-              <h3 className="vrf-section-title">Checklist Kelengkapan Berkas</h3>
-              <span className="vrf-muted vrf-num">{completeness.doneCount}/{completeness.totalCount} terpenuhi</span>
+              <h3 className="vrf-section-title">1. Berkas Utama &amp; Identitas</h3>
+              <span className="vrf-muted" style={{ fontSize: '0.76rem' }}>
+                Centang untuk mengisi angka
+              </span>
             </div>
 
-            <div>
-              {CHECKLIST_ITEMS.map((item) => {
-                const status = localRecord.checklist?.[item.key] || 'belum';
-                const detail = docMap[item.key] || {};
-                const isExpanded = expandedDoc === item.key;
-
-                return (
-                  <div key={item.key} className="vrf-checklist-item">
-                    <div className="vrf-checklist-top">
+            {idLoading ? (
+              <div className="vrf-muted">Memuat data identitas...</div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {/* Ijazah / SKL -> NISN */}
+                <div className={`vrf-check-card ${hasIjazah ? 'is-checked' : ''}`}>
+                  <label className="vrf-check-toggle">
+                    <div className="vrf-check-left">
+                      <input
+                        type="checkbox"
+                        className="vrf-checkbox"
+                        checked={hasIjazah}
+                        onChange={(e) => toggleMainDoc('ijazahSkl', e.target.checked)}
+                      />
                       <div>
-                        <div style={{ fontWeight: 600, fontSize: '0.92rem' }}>{item.label}</div>
-                        {detail.note && (
-                          <div className="vrf-muted" style={{ fontSize: '0.78rem', marginTop: '2px' }}>
-                            Catatan: {detail.note}
-                          </div>
-                        )}
-                      </div>
-                      <div className="vrf-status-btns">
-                        <button
-                          type="button"
-                          className={`vrf-status-opt ${status === 'belum' ? 'is-belum' : ''}`}
-                          onClick={() => handleQuickChecklist(item.key, 'belum')}
-                        >
-                          Belum
-                        </button>
-                        <button
-                          type="button"
-                          className={`vrf-status-opt ${status === 'ada' ? 'is-ada' : ''}`}
-                          onClick={() => handleQuickChecklist(item.key, 'ada')}
-                        >
-                          Ada
-                        </button>
-                        <button
-                          type="button"
-                          className={`vrf-status-opt ${status === 'revisi' ? 'is-revisi' : ''}`}
-                          onClick={() => handleQuickChecklist(item.key, 'revisi')}
-                        >
-                          Revisi
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="vrf-meta-line">
-                      <button
-                        type="button"
-                        onClick={() => setExpandedDoc(isExpanded ? '' : item.key)}
-                        style={{
-                          background: 'none',
-                          border: 'none',
-                          padding: 0,
-                          color: '#0F254A',
-                          fontWeight: 600,
-                          fontSize: '0.8rem',
-                          cursor: 'pointer',
-                        }}
-                      >
-                        {isExpanded ? 'Tutup detail scan' : 'Tambah catatan / scan berkas'}
-                      </button>
-                      {detail.scanRef && (
-                        <>
-                          <span className="vrf-sep">·</span>
-                          <a href={detail.scanRef} target="_blank" rel="noopener noreferrer" style={{ color: '#0F254A' }}>
-                            Buka link scan
-                          </a>
-                        </>
-                      )}
-                      {detail.scanDataUrl && (
-                        <>
-                          <span className="vrf-sep">·</span>
-                          <span className="vrf-status-ok">Foto tersimpan</span>
-                        </>
-                      )}
-                    </div>
-
-                    {isExpanded && (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', paddingTop: '6px' }}>
-                        <input
-                          className="vrf-input"
-                          placeholder="Catatan singkat (mis. fotokopi kurang jelas)"
-                          value={detail.note || ''}
-                          onChange={(e) => handleDocFieldChange(item.key, 'note', e.target.value)}
-                          maxLength={240}
-                        />
-                        <input
-                          className="vrf-input"
-                          placeholder="Tautan penyimpanan privat (opsional, https://...)"
-                          value={detail.scanRef || ''}
-                          onChange={(e) => handleDocFieldChange(item.key, 'scanRef', e.target.value)}
-                          maxLength={400}
-                        />
-                        <div>
-                          <label className="vrf-label" htmlFor={`scan-file-${item.key}`}>
-                            Unggah pratinjau scan (JPG/PNG/WebP, otomatis dikompres &le; 320 KB)
-                          </label>
-                          <input
-                            id={`scan-file-${item.key}`}
-                            type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            onChange={(e) => handleDocFileChange(item.key, e.target.files?.[0])}
-                          />
+                        <div className="vrf-check-title">Ada Berkas Ijazah / SKL</div>
+                        <div className="vrf-check-hint">
+                          {nisn.length === 10
+                            ? `NISN tersimpan: ${maskSensitiveDigits(nisn)}`
+                            : 'Centang untuk input NISN (10 digit)'}
                         </div>
-                        {detail.scanDataUrl && (
-                          <div style={{ display: 'flex', alignItems: 'flex-start', gap: '12px' }}>
-                            <img
-                              src={detail.scanDataUrl}
-                              alt={`Pratinjau ${item.label}`}
-                              className="vrf-scan-preview"
-                              referrerPolicy="no-referrer"
-                            />
+                      </div>
+                    </div>
+                    <span className={nisn.length === 10 ? 'vrf-status-ok' : 'vrf-muted'} style={{ fontSize: '0.78rem' }}>
+                      {nisn.length === 10 ? 'NISN Ok' : 'Belum'}
+                    </span>
+                  </label>
+
+                  {hasIjazah && (
+                    <div className="vrf-id-fields">
+                      <div>
+                        <div className="vrf-label-row">
+                          <label className="vrf-label" htmlFor="vrf-nisn">NISN</label>
+                          <span className={getDigitCounterClass(nisn, 10)}>
+                            {nisn.length}/10 digit
+                          </span>
+                        </div>
+                        {!editingNisn && nisn.length === 10 ? (
+                          <div className="vrf-masked-row">
+                            <span className="vrf-mono" style={{ fontSize: '0.92rem' }}>
+                              {maskSensitiveDigits(nisn)}
+                            </span>
                             <button
                               type="button"
-                              className="vrf-btn vrf-btn-secondary"
-                              onClick={() => {
-                                handleDocFieldChange(item.key, 'scanDataUrl', '');
-                                handleDocFieldChange(item.key, 'clearScanDataUrl', true);
-                              }}
+                              className="vrf-link-btn"
+                              onClick={() => setEditingNisn(true)}
                             >
-                              Hapus Foto
+                              Ubah
                             </button>
                           </div>
+                        ) : (
+                          <input
+                            id="vrf-nisn"
+                            className="vrf-input vrf-mono"
+                            inputMode="numeric"
+                            autoComplete="off"
+                            maxLength={10}
+                            value={nisn}
+                            onChange={(e) => setNisn(normalizeDigits(e.target.value, 10))}
+                            placeholder="10 digit angka NISN"
+                          />
                         )}
-                        <div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* KK -> NIK & Nomor KK */}
+                <div className={`vrf-check-card ${hasKk ? 'is-checked' : ''}`}>
+                  <label className="vrf-check-toggle">
+                    <div className="vrf-check-left">
+                      <input
+                        type="checkbox"
+                        className="vrf-checkbox"
+                        checked={hasKk}
+                        onChange={(e) => toggleMainDoc('kk', e.target.checked)}
+                      />
+                      <div>
+                        <div className="vrf-check-title">Ada Berkas Kartu Keluarga (KK)</div>
+                        <div className="vrf-check-hint">
+                          {nik.length === 16 && noKk.length === 16
+                            ? `NIK & KK tersimpan (${maskSensitiveDigits(nik, 4)})`
+                            : 'Centang untuk input NIK & Nomor KK (16 digit)'}
+                        </div>
+                      </div>
+                    </div>
+                    <span
+                      className={nik.length === 16 && noKk.length === 16 ? 'vrf-status-ok' : 'vrf-muted'}
+                      style={{ fontSize: '0.78rem' }}
+                    >
+                      {nik.length === 16 && noKk.length === 16 ? 'Lengkap' : 'Belum'}
+                    </span>
+                  </label>
+
+                  {hasKk && (
+                    <div className="vrf-id-fields is-two-col">
+                      <div>
+                        <div className="vrf-label-row">
+                          <label className="vrf-label" htmlFor="vrf-nik">NIK Siswa</label>
+                          <span className={getDigitCounterClass(nik, 16)}>
+                            {nik.length}/16 digit
+                          </span>
+                        </div>
+                        {!editingKkIds && nik.length === 16 ? (
+                          <div className="vrf-masked-row">
+                            <span className="vrf-mono" style={{ fontSize: '0.92rem' }}>
+                              {maskSensitiveDigits(nik)}
+                            </span>
+                            <button
+                              type="button"
+                              className="vrf-link-btn"
+                              onClick={() => setEditingKkIds(true)}
+                            >
+                              Ubah
+                            </button>
+                          </div>
+                        ) : (
+                          <input
+                            id="vrf-nik"
+                            className="vrf-input vrf-mono"
+                            inputMode="numeric"
+                            autoComplete="off"
+                            maxLength={16}
+                            value={nik}
+                            onChange={(e) => setNik(normalizeDigits(e.target.value, 16))}
+                            placeholder="16 digit NIK"
+                          />
+                        )}
+                      </div>
+
+                      <div>
+                        <div className="vrf-label-row">
+                          <label className="vrf-label" htmlFor="vrf-kk">Nomor KK</label>
+                          <span className={getDigitCounterClass(noKk, 16)}>
+                            {noKk.length}/16 digit
+                          </span>
+                        </div>
+                        {!editingKkIds && noKk.length === 16 ? (
+                          <div className="vrf-masked-row">
+                            <span className="vrf-mono" style={{ fontSize: '0.92rem' }}>
+                              {maskSensitiveDigits(noKk)}
+                            </span>
+                            <button
+                              type="button"
+                              className="vrf-link-btn"
+                              onClick={() => setEditingKkIds(true)}
+                            >
+                              Ubah
+                            </button>
+                          </div>
+                        ) : (
+                          <input
+                            id="vrf-kk"
+                            className="vrf-input vrf-mono"
+                            inputMode="numeric"
+                            autoComplete="off"
+                            maxLength={16}
+                            value={noKk}
+                            onChange={(e) => setNoKk(normalizeDigits(e.target.value, 16))}
+                            placeholder="16 digit No. KK"
+                          />
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            <div>
+              <button
+                type="submit"
+                className="vrf-btn vrf-btn-primary"
+                style={{ width: '100%' }}
+                disabled={quickSaving || idLoading}
+              >
+                {quickSaving ? 'Menyimpan...' : 'Simpan Data Utama'}
+              </button>
+            </div>
+          </form>
+
+          {/* 2. SCAN BERKAS (Ijazah, KK, KTP Ortu) */}
+          <section className="vrf-section">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px' }}>
+              <h3 className="vrf-section-title">2. Scan Berkas</h3>
+              <span className="vrf-muted" style={{ fontSize: '0.76rem' }}>
+                Otomatis simpan saat pilih foto
+              </span>
+            </div>
+
+            <div className="vrf-scan-list">
+              {SCAN_ITEMS.map((item) => {
+                const detail = docMap[item.key] || {};
+                const isBusy = scanUploadingKey === item.key;
+                const hasFile = Boolean(detail.scanDataUrl);
+                const hasLink = Boolean(detail.scanRef);
+                const isLinkOpen = linkOpenKey === item.key;
+
+                return (
+                  <div key={item.key} className="vrf-scan-row">
+                    <div className="vrf-scan-top">
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+                        {hasFile && (
+                          <img
+                            src={detail.scanDataUrl}
+                            alt={item.label}
+                            className="vrf-scan-thumb"
+                            referrerPolicy="no-referrer"
+                          />
+                        )}
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{item.label}</div>
+                          <div className="vrf-meta-line" style={{ marginTop: '2px' }}>
+                            <span className={hasFile || hasLink ? 'vrf-status-ok' : 'vrf-muted'}>
+                              {isBusy
+                                ? 'Mengunggah...'
+                                : hasFile
+                                  ? 'Foto tersimpan'
+                                  : hasLink
+                                    ? 'Link tersimpan'
+                                    : 'Belum ada'}
+                            </span>
+                            {hasLink && (
+                              <>
+                                <span className="vrf-sep">·</span>
+                                <a href={detail.scanRef} target="_blank" rel="noopener noreferrer" style={{ color: '#0F254A', fontWeight: 600 }}>
+                                  Buka
+                                </a>
+                              </>
+                            )}
+                            <span className="vrf-sep">·</span>
+                            <button
+                              type="button"
+                              className="vrf-link-btn"
+                              onClick={() => setLinkOpenKey(isLinkOpen ? '' : item.key)}
+                            >
+                              {isLinkOpen ? 'Tutup link' : 'Link Drive'}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="vrf-scan-actions">
+                        <label
+                          htmlFor={`vrf-scan-${item.key}`}
+                          className={`vrf-file-trigger ${isBusy ? 'is-disabled' : ''}`}
+                        >
+                          {hasFile ? 'Ganti' : 'Foto / Scan'}
+                        </label>
+                        <input
+                          id={`vrf-scan-${item.key}`}
+                          type="file"
+                          className="vrf-sr-only"
+                          accept="image/jpeg,image/png,image/webp"
+                          disabled={isBusy}
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            e.target.value = '';
+                            handleScanPick(item.key, f);
+                          }}
+                        />
+                        {hasFile && (
                           <button
                             type="button"
-                            className="vrf-btn vrf-btn-primary"
-                            disabled={docSavingKey === item.key}
-                            onClick={() => handleSaveDocDetail(item.key)}
+                            className="vrf-link-btn"
+                            style={{ color: '#B91C1C', fontSize: '0.78rem' }}
+                            disabled={isBusy}
+                            onClick={() => handleRemoveScan(item.key)}
                           >
-                            {docSavingKey === item.key ? 'Menyimpan...' : 'Simpan Detail'}
+                            Hapus
                           </button>
-                        </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {isLinkOpen && (
+                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                        <input
+                          className="vrf-input"
+                          style={{ flex: '1 1 200px', minHeight: '38px' }}
+                          placeholder="Tempel tautan Drive privat (https://...)"
+                          value={detail.scanRef || ''}
+                          onChange={(e) =>
+                            setDocMap((prev) => ({
+                              ...prev,
+                              [item.key]: {
+                                ...(prev[item.key] || { docKey: item.key }),
+                                scanRef: e.target.value,
+                              },
+                            }))
+                          }
+                          maxLength={400}
+                        />
+                        <button
+                          type="button"
+                          className="vrf-btn vrf-btn-secondary"
+                          style={{ minHeight: '38px' }}
+                          disabled={isBusy}
+                          onClick={() => handleSaveScanLink(item.key)}
+                        >
+                          Simpan Link
+                        </button>
                       </div>
                     )}
                   </div>
@@ -507,175 +733,116 @@ export default function VerifierDetailDrawer({ record, onClose, onRecordUpdated 
             </div>
           </section>
 
-          {/* Identitas Sensitif Terpisah (NIK, No. KK, NISN) */}
+          {/* 3. SETOR UANG (Input Minimal & Cepat) */}
           <section className="vrf-section">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
-              <h3 className="vrf-section-title">Identitas Sensitif (NIK, KK, NISN)</h3>
-              <button
-                type="button"
-                className="vrf-btn vrf-btn-secondary"
-                style={{ minHeight: '34px', padding: '4px 10px', fontSize: '0.78rem' }}
-                onClick={() => setShowSensitive((prev) => !prev)}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: '8px' }}>
+              <h3 className="vrf-section-title">3. Setor Uang</h3>
+              <span
+                className={paySummary.status === 'lunas' ? 'vrf-status-ok' : 'vrf-status-warn'}
+                style={{ fontSize: '0.8rem' }}
               >
-                {showSensitive ? 'Sembunyikan' : 'Tampilkan / Edit'}
-              </button>
+                {getPaymentStatusLabel(paySummary.status)}
+              </span>
             </div>
-            <p className="vrf-muted" style={{ margin: 0 }}>
-              Disimpan di dokumen privat terpisah, tidak ikut tampil di daftar rekap maupun ekspor CSV.
-            </p>
 
-            {idLoading ? (
-              <div className="vrf-muted">Memuat status identitas...</div>
-            ) : !showSensitive ? (
-              <div className="vrf-field-grid">
-                <div>
-                  <div className="vrf-label">NIK Siswa</div>
-                  <div className="vrf-mono" style={{ fontSize: '0.92rem' }}>{maskSensitiveDigits(nik)}</div>
-                </div>
-                <div>
-                  <div className="vrf-label">Nomor KK</div>
-                  <div className="vrf-mono" style={{ fontSize: '0.92rem' }}>{maskSensitiveDigits(noKk)}</div>
-                </div>
-                <div>
-                  <div className="vrf-label">NISN</div>
-                  <div className="vrf-mono" style={{ fontSize: '0.92rem' }}>{maskSensitiveDigits(nisn)}</div>
+            <div className="vrf-pay-bar">
+              <div>
+                <div className="vrf-pay-stat-label">Total</div>
+                <div className="vrf-pay-stat-val">{formatRupiah(paySummary.feeTotal)}</div>
+              </div>
+              <div>
+                <div className="vrf-pay-stat-label">Dibayar</div>
+                <div className="vrf-pay-stat-val vrf-status-ok">{formatRupiah(paySummary.paidTotal)}</div>
+              </div>
+              <div>
+                <div className="vrf-pay-stat-label">Sisa</div>
+                <div
+                  className={`vrf-pay-stat-val ${
+                    paySummary.remaining === 0 && paySummary.feeTotal > 0 ? 'vrf-status-ok' : 'vrf-status-warn'
+                  }`}
+                >
+                  {formatRupiah(paySummary.remaining)}
                 </div>
               </div>
-            ) : (
-              <form onSubmit={handleSaveIdentity} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-                <div className="vrf-field-grid">
-                  <div>
-                    <label className="vrf-label" htmlFor="vrf-nik">NIK Siswa (16 digit)</label>
-                    <input
-                      id="vrf-nik"
-                      className="vrf-input vrf-mono"
-                      inputMode="numeric"
-                      autoComplete="off"
-                      maxLength={16}
-                      value={nik}
-                      onChange={(e) => setNik(normalizeDigits(e.target.value, 16))}
-                      placeholder="Kosongkan jika belum ada"
-                    />
-                  </div>
-                  <div>
-                    <label className="vrf-label" htmlFor="vrf-kk">Nomor KK (16 digit)</label>
-                    <input
-                      id="vrf-kk"
-                      className="vrf-input vrf-mono"
-                      inputMode="numeric"
-                      autoComplete="off"
-                      maxLength={16}
-                      value={noKk}
-                      onChange={(e) => setNoKk(normalizeDigits(e.target.value, 16))}
-                      placeholder="Kosongkan jika belum ada"
-                    />
-                  </div>
-                  <div>
-                    <label className="vrf-label" htmlFor="vrf-nisn">NISN (10 digit)</label>
-                    <input
-                      id="vrf-nisn"
-                      className="vrf-input vrf-mono"
-                      inputMode="numeric"
-                      autoComplete="off"
-                      maxLength={10}
-                      value={nisn}
-                      onChange={(e) => setNisn(normalizeDigits(e.target.value, 10))}
-                      placeholder="Kosongkan jika belum ada"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <button type="submit" className="vrf-btn vrf-btn-primary" disabled={idSaving}>
-                    {idSaving ? 'Menyimpan...' : 'Simpan Identitas'}
-                  </button>
-                </div>
-              </form>
-            )}
-          </section>
-
-          {/* Riwayat Pembayaran & Input Setoran */}
-          <section className="vrf-section">
-            <h3 className="vrf-section-title">Pembayaran &amp; Cicilan</h3>
-            <div className="vrf-meta-line" style={{ fontSize: '0.88rem' }}>
-              <span>Total: <strong className="vrf-num">{formatRupiah(paySummary.feeTotal)}</strong></span>
-              <span className="vrf-sep">·</span>
-              <span>Dibayar: <strong className="vrf-num vrf-status-ok">{formatRupiah(paySummary.paidTotal)}</strong></span>
-              <span className="vrf-sep">·</span>
-              <span>Sisa: <strong className={`vrf-num ${paySummary.remaining === 0 && paySummary.feeTotal > 0 ? 'vrf-status-ok' : 'vrf-status-warn'}`}>{formatRupiah(paySummary.remaining)}</strong></span>
-              <span className="vrf-sep">·</span>
-              <span>{getPaymentStatusLabel(paySummary.status)}</span>
             </div>
 
-            <form onSubmit={handleAddPayment} style={{ display: 'flex', flexDirection: 'column', gap: '10px', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '8px', padding: '14px' }}>
-              <div style={{ fontWeight: 600, fontSize: '0.86rem' }}>Catat Setoran Baru (Tercatat Permanen)</div>
-              <div className="vrf-field-grid">
-                <div>
-                  <label className="vrf-label" htmlFor="vrf-pay-amt">Nominal (Rp)</label>
+            <form onSubmit={handleAddPayment} style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <div className="vrf-pay-quick">
+                <input
+                  id="vrf-pay-amt"
+                  className="vrf-input vrf-mono"
+                  inputMode="numeric"
+                  value={payAmount}
+                  onChange={(e) => setPayAmount(normalizeDigits(e.target.value, 9))}
+                  placeholder="Nominal setor (Rp), mis. 250000"
+                  aria-label="Nominal setor uang"
+                  required
+                />
+                <select
+                  className="vrf-select"
+                  value={payMethod}
+                  onChange={(e) => setPayMethod(e.target.value)}
+                  aria-label="Metode pembayaran"
+                >
+                  <option value="tunai">Tunai</option>
+                  <option value="transfer">Transfer</option>
+                  <option value="qris">QRIS</option>
+                </select>
+                <button
+                  type="submit"
+                  className="vrf-btn vrf-btn-primary vrf-pay-quick-btn"
+                  disabled={paySaving}
+                >
+                  {paySaving ? 'Mencatat...' : 'Catat'}
+                </button>
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <button
+                  type="button"
+                  className="vrf-link-btn"
+                  onClick={() => setShowPayExtra((prev) => !prev)}
+                >
+                  {showPayExtra ? 'Sembunyikan detail kuitansi' : '+ Tanggal / kuitansi / catatan'}
+                </button>
+                {payAmount && (
+                  <span className="vrf-muted vrf-mono" style={{ fontSize: '0.78rem' }}>
+                    {formatRupiah(Number(payAmount) || 0)}
+                  </span>
+                )}
+              </div>
+
+              {showPayExtra && (
+                <div className="vrf-field-grid">
                   <input
-                    id="vrf-pay-amt"
-                    className="vrf-input vrf-mono"
-                    inputMode="numeric"
-                    value={payAmount}
-                    onChange={(e) => setPayAmount(normalizeDigits(e.target.value, 9))}
-                    placeholder="Contoh: 250000"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="vrf-label" htmlFor="vrf-pay-method">Metode</label>
-                  <select
-                    id="vrf-pay-method"
-                    className="vrf-select"
-                    value={payMethod}
-                    onChange={(e) => setPayMethod(e.target.value)}
-                  >
-                    <option value="tunai">Tunai (Loket)</option>
-                    <option value="transfer">Transfer Bank</option>
-                    <option value="qris">QRIS</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="vrf-label" htmlFor="vrf-pay-date">Tanggal Bayar</label>
-                  <input
-                    id="vrf-pay-date"
                     type="date"
                     className="vrf-input"
                     value={payDate}
                     onChange={(e) => setPayDate(e.target.value)}
-                    required
+                    aria-label="Tanggal bayar"
                   />
-                </div>
-                <div>
-                  <label className="vrf-label" htmlFor="vrf-pay-receipt">No. Kuitansi (Opsional)</label>
                   <input
-                    id="vrf-pay-receipt"
                     className="vrf-input vrf-mono"
                     value={payReceipt}
                     onChange={(e) => setPayReceipt(e.target.value)}
-                    placeholder="Mis. KWT-001"
+                    placeholder="No. kuitansi (opsional)"
                     maxLength={60}
                   />
+                  <input
+                    className="vrf-input"
+                    style={{ gridColumn: '1 / -1' }}
+                    value={payNote}
+                    onChange={(e) => setPayNote(e.target.value)}
+                    placeholder="Keterangan singkat (opsional)"
+                    maxLength={240}
+                  />
                 </div>
-              </div>
-              <input
-                className="vrf-input"
-                value={payNote}
-                onChange={(e) => setPayNote(e.target.value)}
-                placeholder="Keterangan (mis. DP seragam & atribut)"
-                maxLength={240}
-              />
-              <div>
-                <button type="submit" className="vrf-btn vrf-btn-primary" disabled={paySaving}>
-                  {paySaving ? 'Mencatat...' : 'Catat Pembayaran'}
-                </button>
-              </div>
+              )}
             </form>
 
             {payLoading ? (
-              <div className="vrf-muted">Memuat riwayat pembayaran...</div>
-            ) : payments.length === 0 ? (
-              <div className="vrf-muted">Belum ada transaksi pembayaran yang tercatat.</div>
-            ) : (
+              <div className="vrf-muted">Memuat riwayat setoran...</div>
+            ) : payments.length > 0 ? (
               <div>
                 {payments.map((p) => (
                   <div key={p.id} className="vrf-ledger-row">
@@ -684,8 +851,8 @@ export default function VerifierDetailDrawer({ record, onClose, onRecordUpdated 
                         {p.paidAt} · {getPaymentMethodLabel(p.method)}
                         {p.receiptNo ? ` · ${p.receiptNo}` : ''}
                       </div>
-                      <div className="vrf-muted" style={{ fontSize: '0.78rem', marginTop: '2px' }}>
-                        Oleh {p.recordedByName}{p.note ? ` · ${p.note}` : ''}
+                      <div className="vrf-muted" style={{ fontSize: '0.76rem', marginTop: '2px' }}>
+                        {p.recordedByName}{p.note ? ` · ${p.note}` : ''}
                       </div>
                     </div>
                     <div className="vrf-mono vrf-status-ok" style={{ whiteSpace: 'nowrap' }}>
@@ -694,36 +861,96 @@ export default function VerifierDetailDrawer({ record, onClose, onRecordUpdated 
                   </div>
                 ))}
               </div>
-            )}
+            ) : null}
           </section>
 
-          {/* Catatan Verifikator */}
-          <section className="vrf-section">
-            <label className="vrf-label" htmlFor="vrf-notes" style={{ fontSize: '0.92rem', color: '#0F172A', fontWeight: 700 }}>
-              Catatan Verifikator
-            </label>
-            <textarea
-              id="vrf-notes"
-              className="vrf-textarea"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Contoh: Wali berjanji menyusulkan fotokopi Akte hari Senin."
-              maxLength={600}
-            />
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-              <span className="vrf-muted" style={{ fontSize: '0.78rem' }}>
-                {localRecord.verifiedByName ? `Terakhir diperbarui oleh ${localRecord.verifiedByName}` : ''}
+          {/* 4. OPSIONAL RINGKAS: Lokasi Map, Berkas Lain & Catatan */}
+          <details className="vrf-disclosure">
+            <summary className="vrf-disclosure-summary">
+              <span>Lokasi map, berkas lain &amp; catatan</span>
+              <span className="vrf-muted" style={{ fontSize: '0.78rem', fontWeight: 500 }}>
+                {localRecord.mapLocation ? `${localRecord.mapLocation} · ` : ''}
+                {extraDoneCount}/{EXTRA_CHECK_ITEMS.length} berkas
               </span>
-              <button
-                type="button"
-                className="vrf-btn vrf-btn-secondary"
-                disabled={workspaceSaving}
-                onClick={() => handleSaveWorkspace()}
-              >
-                Simpan Catatan
-              </button>
+            </summary>
+            <div className="vrf-disclosure-body">
+              <div className="vrf-field-grid">
+                <div>
+                  <label className="vrf-label" htmlFor="vrf-map-loc">Lokasi Map Fisik</label>
+                  <input
+                    id="vrf-map-loc"
+                    className="vrf-input"
+                    value={mapLocation}
+                    onChange={(e) => setMapLocation(e.target.value)}
+                    placeholder="Mis. Rak A - Map 12"
+                    maxLength={60}
+                  />
+                </div>
+                <div>
+                  <label className="vrf-label" htmlFor="vrf-fee-total">Total Biaya (Rp)</label>
+                  <input
+                    id="vrf-fee-total"
+                    className="vrf-input vrf-mono"
+                    inputMode="numeric"
+                    value={feeInput}
+                    onChange={(e) => setFeeInput(normalizeDigits(e.target.value, 9))}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="vrf-label">Berkas Pelengkap</div>
+                <div className="vrf-mini-checks">
+                  {EXTRA_CHECK_ITEMS.map((item) => {
+                    const checked = draftChecklist[item.key] === 'ada';
+                    return (
+                      <label key={item.key} className={`vrf-mini-check ${checked ? 'is-checked' : ''}`}>
+                        <input
+                          type="checkbox"
+                          className="vrf-checkbox"
+                          style={{ width: '16px', height: '16px' }}
+                          checked={checked}
+                          onChange={(e) =>
+                            setDraftChecklist((prev) => ({
+                              ...prev,
+                              [item.key]: e.target.checked ? 'ada' : 'belum',
+                            }))
+                          }
+                        />
+                        {item.label}
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label className="vrf-label" htmlFor="vrf-notes">Catatan Verifikator</label>
+                <textarea
+                  id="vrf-notes"
+                  className="vrf-textarea"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Catatan kekurangan / jadwal susulan..."
+                  maxLength={600}
+                />
+              </div>
+
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <span className="vrf-muted" style={{ fontSize: '0.76rem' }}>
+                  {localRecord.verifiedByName ? `Update: ${localRecord.verifiedByName}` : ''}
+                </span>
+                <button
+                  type="button"
+                  className="vrf-btn vrf-btn-secondary"
+                  disabled={extraSaving}
+                  onClick={handleSaveExtra}
+                >
+                  {extraSaving ? 'Menyimpan...' : 'Simpan Rincian'}
+                </button>
+              </div>
             </div>
-          </section>
+          </details>
         </div>
       </div>
     </div>

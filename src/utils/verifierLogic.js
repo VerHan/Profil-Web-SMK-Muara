@@ -6,10 +6,11 @@
    ============================================================ */
 
 export const CHECKLIST_ITEMS = [
+  { key: 'ijazahSkl', label: 'Ijazah / SKL', shortLabel: 'Ijazah/SKL' },
+  { key: 'kk', label: 'Kartu Keluarga (KK)', shortLabel: 'Berkas KK' },
+  { key: 'ktpOrtu', label: 'KTP Orang Tua / Wali', shortLabel: 'KTP Ortu' },
   { key: 'formulirFisik', label: 'Formulir Fisik', shortLabel: 'Formulir' },
   { key: 'akte', label: 'Akte Kelahiran', shortLabel: 'Akte' },
-  { key: 'kk', label: 'Kartu Keluarga (KK)', shortLabel: 'Berkas KK' },
-  { key: 'ijazahSkl', label: 'Ijazah / SKL', shortLabel: 'Ijazah/SKL' },
   { key: 'pasFoto', label: 'Pas Foto 3×4', shortLabel: 'Pas Foto' },
 ];
 
@@ -18,10 +19,11 @@ export const VALID_DOC_STATUSES = ['belum', 'ada', 'revisi'];
 export const VALID_PAYMENT_METHODS = ['tunai', 'transfer', 'qris'];
 
 export const DEFAULT_CHECKLIST = {
+  ijazahSkl: 'belum',
+  kk: 'belum',
+  ktpOrtu: 'belum',
   formulirFisik: 'belum',
   akte: 'belum',
-  kk: 'belum',
-  ijazahSkl: 'belum',
   pasFoto: 'belum',
 };
 

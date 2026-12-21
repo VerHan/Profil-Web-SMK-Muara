@@ -446,6 +446,114 @@ export async function fsSaveVerifierIdentity(regNumber, { nik = '', noKk = '', n
   }
 }
 
+/**
+ * Atomic single-transaction save for the fast verifier desk workflow:
+ * persists checklist flags + optional map/notes/fee + split private
+ * identity (NIK, No. KK, NISN) in one click.
+ */
+export async function fsSaveQuickVerification(
+  regNumber,
+  { checklist, nik, noKk, nisn, mapLocation, notes, feeTotal } = {}
+) {
+  const cleanReg = assertValidRegNumber(regNumber);
+  const saveIdentity = nik !== undefined || noKk !== undefined || nisn !== undefined;
+  const nikCheck = saveIdentity ? validateNik(nik) : { valid: true, value: '' };
+  if (!nikCheck.valid) return { success: false, error: nikCheck.error };
+  const kkCheck = saveIdentity ? validateNoKk(noKk) : { valid: true, value: '' };
+  if (!kkCheck.valid) return { success: false, error: kkCheck.error };
+  const nisnCheck = saveIdentity ? validateNisn(nisn) : { valid: true, value: '' };
+  if (!nisnCheck.valid) return { success: false, error: nisnCheck.error };
+
+  const actor = getActorInfo();
+  const path = `verifikasi_records/${cleanReg}`;
+
+  try {
+    const parentRef = doc(db, 'verifikasi_records', cleanReg);
+    const idRef = doc(db, 'verifikasi_records', cleanReg, 'private', 'identity');
+
+    const updated = await runTransaction(db, async (tx) => {
+      const parentSnap = await tx.get(parentRef);
+      if (!parentSnap.exists()) {
+        throw new Error('Data verifikasi tidak ditemukan.');
+      }
+      const existing = parentSnap.data() || {};
+      const nextChecklist = checklist
+        ? normalizeChecklistMap(checklist)
+        : normalizeChecklistMap(existing.checklist);
+
+      const hasNik = saveIdentity ? nikCheck.value.length === 16 : Boolean(existing.hasNik);
+      const hasKkNumber = saveIdentity ? kkCheck.value.length === 16 : Boolean(existing.hasKkNumber);
+      const hasNisn = saveIdentity ? nisnCheck.value.length === 10 : Boolean(existing.hasNisn);
+
+      const nextFeeTotal =
+        feeTotal !== undefined
+          ? Math.max(0, Math.min(100000000, Math.round(Number(feeTotal) || 0)))
+          : Math.max(0, Math.round(Number(existing.feeTotal) || 0));
+      const paidTotal = Math.max(0, Math.round(Number(existing.paidTotal) || 0));
+      const pay = computePaymentSummary(nextFeeTotal, paidTotal);
+      const completeness = computeCompleteness(nextChecklist, { hasNik, hasKkNumber, hasNisn });
+
+      if (saveIdentity) {
+        tx.set(idRef, {
+          nik: nikCheck.value,
+          noKk: kkCheck.value,
+          nisn: nisnCheck.value,
+          updatedByUid: actor.uid,
+          updatedAt: serverTimestamp(),
+        });
+      }
+
+      const parentPatch = {
+        mapLocation:
+          mapLocation !== undefined
+            ? cleanStr(mapLocation, 60)
+            : cleanStr(existing.mapLocation || '', 60),
+        notes:
+          notes !== undefined
+            ? cleanStr(notes, 600)
+            : cleanStr(existing.notes || '', 600),
+        checklist: nextChecklist,
+        completenessStatus: completeness.status,
+        missingItems: completeness.missingItems,
+        feeTotal: pay.feeTotal,
+        paidTotal: pay.paidTotal,
+        paymentStatus: pay.status,
+        hasNik,
+        hasKkNumber,
+        hasNisn,
+        verifiedByUid: actor.uid,
+        verifiedByName: actor.name,
+        updatedAt: serverTimestamp(),
+      };
+      tx.update(parentRef, parentPatch);
+
+      return {
+        ...mapVerifierRecord(parentSnap),
+        ...parentPatch,
+        remaining: pay.remaining,
+        updatedAt: new Date().toISOString(),
+      };
+    });
+
+    await writeVerifierLog(
+      saveIdentity ? 'IDENTITY_UPDATE' : 'CHECKLIST_UPDATE',
+      cleanReg,
+      `NIK:${updated.hasNik ? 'ada' : 'kosong'}, KK:${updated.hasKkNumber ? 'ada' : 'kosong'}, NISN:${updated.hasNisn ? 'ada' : 'kosong'} · Berkas: ${updated.completenessStatus === 'lengkap' ? 'Lengkap' : `Kurang ${updated.missingItems.length}`}`
+    );
+
+    return {
+      success: true,
+      record: updated,
+      identity: saveIdentity
+        ? { nik: nikCheck.value, noKk: kkCheck.value, nisn: nisnCheck.value }
+        : undefined,
+      message: 'Data verifikasi tersimpan.',
+    };
+  } catch (err) {
+    handleFirestoreError(err, OperationType.WRITE, path);
+  }
+}
+
 /* ── PER-DOCUMENT METADATA & OPTIONAL SCAN PREVIEW ─────────────── */
 
 export async function fsListVerifierDocuments(regNumber) {

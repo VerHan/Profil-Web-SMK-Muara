@@ -472,12 +472,13 @@ service cloud.firestore {
     function isValidChecklistMap(checklist) {
       return checklist is map
         && checklist.keys().hasAll(['akte', 'kk', 'ijazahSkl', 'pasFoto', 'formulirFisik'])
-        && checklist.keys().hasOnly(['akte', 'kk', 'ijazahSkl', 'pasFoto', 'formulirFisik'])
+        && checklist.keys().hasOnly(['akte', 'kk', 'ijazahSkl', 'pasFoto', 'formulirFisik', 'ktpOrtu'])
         && checklist.akte in ['belum', 'ada', 'revisi']
         && checklist.kk in ['belum', 'ada', 'revisi']
         && checklist.ijazahSkl in ['belum', 'ada', 'revisi']
         && checklist.pasFoto in ['belum', 'ada', 'revisi']
-        && checklist.formulirFisik in ['belum', 'ada', 'revisi'];
+        && checklist.formulirFisik in ['belum', 'ada', 'revisi']
+        && (!('ktpOrtu' in checklist) || checklist.ktpOrtu in ['belum', 'ada', 'revisi']);
     }
 
     function isPaymentStatusConsistent(feeTotal, paidTotal, status) {
@@ -545,7 +546,7 @@ service cloud.firestore {
     }
 
     function isValidVerifikasiDoc(data, docKey) {
-      return docKey in ['akte', 'kk', 'ijazahSkl', 'pasFoto', 'formulirFisik']
+      return docKey in ['akte', 'kk', 'ijazahSkl', 'pasFoto', 'formulirFisik', 'ktpOrtu']
         && data.keys().hasAll(['docKey', 'status', 'updatedByUid', 'updatedAt'])
         && data.keys().hasOnly(['docKey', 'status', 'note', 'scanRef', 'scanDataUrl', 'updatedByUid', 'updatedAt'])
         && data.docKey == docKey
@@ -644,7 +645,7 @@ service cloud.firestore {
       // Per-document checklist metadata & optional private link / compressed scan preview
       match /documents/{docKey} {
         allow get: if isValidRegNum(regNumber)
-          && docKey in ['akte', 'kk', 'ijazahSkl', 'pasFoto', 'formulirFisik']
+          && docKey in ['akte', 'kk', 'ijazahSkl', 'pasFoto', 'formulirFisik', 'ktpOrtu']
           && isStaffOrAdmin();
         allow list: if isValidRegNum(regNumber) && isStaffOrAdmin();
         allow create: if isValidRegNum(regNumber)
