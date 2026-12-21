@@ -101,7 +101,6 @@ export function computeCompleteness(checklist = {}, identityFlags = {}) {
 
   const identityChecks = [
     { flag: Boolean(identityFlags?.hasNik), label: 'NIK' },
-    { flag: Boolean(identityFlags?.hasKkNumber), label: 'No. KK' },
     { flag: Boolean(identityFlags?.hasNisn), label: 'NISN' },
   ];
 
@@ -246,7 +245,6 @@ export function buildVerifierExportRows(records = []) {
         ? rec.missingItems.join(', ')
         : '-',
       'NIK Terisi': rec.hasNik ? 'Ya' : 'Belum',
-      'No. KK Terisi': rec.hasKkNumber ? 'Ya' : 'Belum',
       'NISN Terisi': rec.hasNisn ? 'Ya' : 'Belum',
       'Total Biaya': pay.feeTotal,
       'Sudah Dibayar': pay.paidTotal,

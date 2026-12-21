@@ -35,22 +35,23 @@ test('computeCompleteness tracks missing physical docs and identity flags accura
   const initial = computeCompleteness(empty, { hasNik: false, hasKkNumber: false, hasNisn: false });
   assert.equal(initial.status, 'belum_lengkap');
   assert.equal(initial.doneCount, 0);
-  assert.equal(initial.totalCount, 9);
+  assert.equal(initial.totalCount, 8);
   assert.ok(initial.missingItems.includes('KTP Ortu'));
   assert.ok(initial.missingItems.includes('Akte'));
   assert.ok(initial.missingItems.includes('NIK'));
+  assert.ok(!initial.missingItems.includes('No. KK'));
 
   // Backward compatibility: older record without ktpOrtu treats it as missing ('belum')
   const legacyPartial = computeCompleteness(
     { formulirFisik: 'ada', akte: 'ada', kk: 'revisi', ijazahSkl: 'ada', pasFoto: 'ada' },
-    { hasNik: true, hasKkNumber: true, hasNisn: true }
+    { hasNik: true, hasKkNumber: false, hasNisn: true }
   );
   assert.equal(legacyPartial.status, 'belum_lengkap');
   assert.deepEqual(legacyPartial.missingItems, ['Berkas KK (Revisi)', 'KTP Ortu']);
 
   const full = computeCompleteness(
     { formulirFisik: 'ada', akte: 'ada', kk: 'ada', ijazahSkl: 'ada', pasFoto: 'ada', ktpOrtu: 'ada', kip: 'belum' },
-    { hasNik: true, hasKkNumber: true, hasNisn: true }
+    { hasNik: true, hasKkNumber: false, hasNisn: true }
   );
   assert.equal(full.status, 'lengkap');
   assert.equal(full.missingItems.length, 0);

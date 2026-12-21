@@ -77,6 +77,8 @@ export default function VerifierDetailDrawer({ record, onClose, onRecordUpdated 
   const [showPayExtra, setShowPayExtra] = useState(false);
   const [paySaving, setPaySaving] = useState(false);
 
+  const [confirmDeleteScan, setConfirmDeleteScan] = useState(null);
+  const [mainWarning, setMainWarning] = useState('');
   const [feedback, setFeedback] = useState(null);
 
   useEffect(() => {
@@ -91,6 +93,8 @@ export default function VerifierDetailDrawer({ record, onClose, onRecordUpdated 
     setEditingKkIds(false);
     setLinkOpenKey('');
     setShowPayExtra(false);
+    setConfirmDeleteScan(null);
+    setMainWarning('');
     setFeedback(null);
     setIdLoading(true);
     setPayLoading(true);
@@ -110,7 +114,7 @@ export default function VerifierDetailDrawer({ record, onClose, onRecordUpdated 
         setNisn(nextNisn);
         // Open input immediately when missing, keep masked when already saved
         setEditingNisn(nextNisn.length !== 10);
-        setEditingKkIds(nextNik.length !== 16 || nextKk.length !== 16);
+        setEditingKkIds(nextNik.length !== 16);
         setDocMap(docs || {});
         setPayments(Array.isArray(payRows) ? payRows : []);
       })
@@ -148,11 +152,12 @@ export default function VerifierDetailDrawer({ record, onClose, onRecordUpdated 
   ).length;
 
   const toggleMainDoc = (key, checked) => {
+    setMainWarning('');
     setDraftChecklist((prev) => ({ ...prev, [key]: checked ? 'ada' : 'belum' }));
     if (key === 'ijazahSkl' && checked && nisn.length !== 10) {
       setEditingNisn(true);
     }
-    if (key === 'kk' && checked && (nik.length !== 16 || noKk.length !== 16)) {
+    if (key === 'kk' && checked && nik.length !== 16) {
       setEditingKkIds(true);
     }
   };
@@ -160,6 +165,24 @@ export default function VerifierDetailDrawer({ record, onClose, onRecordUpdated 
   const handleSaveMain = async (e) => {
     e.preventDefault();
     setFeedback(null);
+    setMainWarning('');
+
+    const missingMsgs = [];
+    if (draftChecklist.ijazahSkl === 'ada' && nisn.length !== 10) {
+      missingMsgs.push('NISN (10 digit)');
+      setEditingNisn(true);
+    }
+    if (draftChecklist.kk === 'ada' && nik.length !== 16) {
+      missingMsgs.push('NIK (16 digit)');
+      setEditingKkIds(true);
+    }
+    if (missingMsgs.length > 0) {
+      const msg = `Harap isi ${missingMsgs.join(' dan ')} terlebih dahulu sebelum menyimpan.`;
+      setMainWarning(msg);
+      setFeedback({ type: 'error', text: msg });
+      return;
+    }
+
     setQuickSaving(true);
     try {
       const res = await fsSaveQuickVerification(localRecord.regNumber, {
@@ -169,6 +192,7 @@ export default function VerifierDetailDrawer({ record, onClose, onRecordUpdated 
         nisn,
       });
       if (!res?.success) {
+        setMainWarning(res?.error || 'Gagal menyimpan data verifikasi.');
         setFeedback({ type: 'error', text: res?.error || 'Gagal menyimpan data verifikasi.' });
         return;
       }
@@ -182,7 +206,7 @@ export default function VerifierDetailDrawer({ record, onClose, onRecordUpdated 
         setNoKk(res.identity.noKk);
         setNisn(res.identity.nisn);
         if (res.identity.nisn.length === 10) setEditingNisn(false);
-        if (res.identity.nik.length === 16 && res.identity.noKk.length === 16) {
+        if (res.identity.nik.length === 16) {
           setEditingKkIds(false);
         }
       }
@@ -446,7 +470,7 @@ export default function VerifierDetailDrawer({ record, onClose, onRecordUpdated 
                         <div className="vrf-check-hint">
                           {nisn.length === 10
                             ? `NISN tersimpan: ${maskSensitiveDigits(nisn)}`
-                            : 'Centang untuk input NISN (10 digit)'}
+                            : 'Centang untuk wajib mengisi NISN (10 digit)'}
                         </div>
                       </div>
                     </div>
@@ -459,7 +483,7 @@ export default function VerifierDetailDrawer({ record, onClose, onRecordUpdated 
                     <div className="vrf-id-fields">
                       <div>
                         <div className="vrf-label-row">
-                          <label className="vrf-label" htmlFor="vrf-nisn">NISN</label>
+                          <label className="vrf-label" htmlFor="vrf-nisn">NISN (Wajib)</label>
                           <span className={getDigitCounterClass(nisn, 10)}>
                             {nisn.length}/10 digit
                           </span>
@@ -485,7 +509,10 @@ export default function VerifierDetailDrawer({ record, onClose, onRecordUpdated 
                             autoComplete="off"
                             maxLength={10}
                             value={nisn}
-                            onChange={(e) => setNisn(normalizeDigits(e.target.value, 10))}
+                            onChange={(e) => {
+                              setMainWarning('');
+                              setNisn(normalizeDigits(e.target.value, 10));
+                            }}
                             placeholder="10 digit angka NISN"
                           />
                         )}
@@ -494,7 +521,7 @@ export default function VerifierDetailDrawer({ record, onClose, onRecordUpdated 
                   )}
                 </div>
 
-                {/* KK -> NIK & Nomor KK */}
+                {/* KK -> NIK */}
                 <div className={`vrf-check-card ${hasKk ? 'is-checked' : ''}`}>
                   <label className="vrf-check-toggle">
                     <div className="vrf-check-left">
@@ -507,25 +534,25 @@ export default function VerifierDetailDrawer({ record, onClose, onRecordUpdated 
                       <div>
                         <div className="vrf-check-title">Ada Berkas Kartu Keluarga (KK)</div>
                         <div className="vrf-check-hint">
-                          {nik.length === 16 && noKk.length === 16
-                            ? `NIK & KK tersimpan (${maskSensitiveDigits(nik, 4)})`
-                            : 'Centang untuk input NIK & Nomor KK (16 digit)'}
+                          {nik.length === 16
+                            ? `NIK tersimpan: ${maskSensitiveDigits(nik)}`
+                            : 'Centang untuk wajib mengisi NIK (16 digit)'}
                         </div>
                       </div>
                     </div>
                     <span
-                      className={nik.length === 16 && noKk.length === 16 ? 'vrf-status-ok' : 'vrf-muted'}
+                      className={nik.length === 16 ? 'vrf-status-ok' : 'vrf-muted'}
                       style={{ fontSize: '0.78rem' }}
                     >
-                      {nik.length === 16 && noKk.length === 16 ? 'Lengkap' : 'Belum'}
+                      {nik.length === 16 ? 'NIK Ok' : 'Belum'}
                     </span>
                   </label>
 
                   {hasKk && (
-                    <div className="vrf-id-fields is-two-col">
+                    <div className="vrf-id-fields">
                       <div>
                         <div className="vrf-label-row">
-                          <label className="vrf-label" htmlFor="vrf-nik">NIK Siswa</label>
+                          <label className="vrf-label" htmlFor="vrf-nik">NIK Siswa (Wajib)</label>
                           <span className={getDigitCounterClass(nik, 16)}>
                             {nik.length}/16 digit
                           </span>
@@ -551,42 +578,11 @@ export default function VerifierDetailDrawer({ record, onClose, onRecordUpdated 
                             autoComplete="off"
                             maxLength={16}
                             value={nik}
-                            onChange={(e) => setNik(normalizeDigits(e.target.value, 16))}
+                            onChange={(e) => {
+                              setMainWarning('');
+                              setNik(normalizeDigits(e.target.value, 16));
+                            }}
                             placeholder="16 digit NIK"
-                          />
-                        )}
-                      </div>
-
-                      <div>
-                        <div className="vrf-label-row">
-                          <label className="vrf-label" htmlFor="vrf-kk">Nomor KK</label>
-                          <span className={getDigitCounterClass(noKk, 16)}>
-                            {noKk.length}/16 digit
-                          </span>
-                        </div>
-                        {!editingKkIds && noKk.length === 16 ? (
-                          <div className="vrf-masked-row">
-                            <span className="vrf-mono" style={{ fontSize: '0.92rem' }}>
-                              {maskSensitiveDigits(noKk)}
-                            </span>
-                            <button
-                              type="button"
-                              className="vrf-link-btn"
-                              onClick={() => setEditingKkIds(true)}
-                            >
-                              Ubah
-                            </button>
-                          </div>
-                        ) : (
-                          <input
-                            id="vrf-kk"
-                            className="vrf-input vrf-mono"
-                            inputMode="numeric"
-                            autoComplete="off"
-                            maxLength={16}
-                            value={noKk}
-                            onChange={(e) => setNoKk(normalizeDigits(e.target.value, 16))}
-                            placeholder="16 digit No. KK"
                           />
                         )}
                       </div>
@@ -671,6 +667,12 @@ export default function VerifierDetailDrawer({ record, onClose, onRecordUpdated 
                     </span>
                   </label>
                 </div>
+              </div>
+            )}
+
+            {mainWarning && (
+              <div className="vrf-alert vrf-alert-error" role="alert">
+                {mainWarning}
               </div>
             )}
 
@@ -772,7 +774,7 @@ export default function VerifierDetailDrawer({ record, onClose, onRecordUpdated 
                             className="vrf-link-btn"
                             style={{ color: '#B91C1C', fontSize: '0.78rem' }}
                             disabled={isBusy}
-                            onClick={() => handleRemoveScan(item.key)}
+                            onClick={() => setConfirmDeleteScan({ key: item.key, label: item.label })}
                           >
                             Hapus
                           </button>
@@ -1035,6 +1037,48 @@ export default function VerifierDetailDrawer({ record, onClose, onRecordUpdated 
           </details>
         </div>
       </div>
+
+      {confirmDeleteScan && (
+        <div
+          className="vrf-modal-backdrop"
+          role="alertdialog"
+          aria-modal="true"
+          aria-label="Konfirmasi hapus berkas scan"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !scanUploadingKey) setConfirmDeleteScan(null);
+          }}
+        >
+          <div className="vrf-modal-card">
+            <h3 className="vrf-modal-title">Hapus Berkas Scan?</h3>
+            <p className="vrf-muted" style={{ margin: '10px 0 0', lineHeight: 1.55 }}>
+              Apakah Anda yakin ingin menghapus <strong>{confirmDeleteScan.label}</strong>? Tindakan ini tidak dapat dibatalkan.
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '18px' }}>
+              <button
+                type="button"
+                className="vrf-btn vrf-btn-secondary"
+                disabled={Boolean(scanUploadingKey)}
+                onClick={() => setConfirmDeleteScan(null)}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                className="vrf-btn"
+                style={{ background: '#B91C1C', color: '#FFFFFF' }}
+                disabled={Boolean(scanUploadingKey)}
+                onClick={async () => {
+                  const targetKey = confirmDeleteScan.key;
+                  await handleRemoveScan(targetKey);
+                  setConfirmDeleteScan(null);
+                }}
+              >
+                {scanUploadingKey ? 'Menghapus...' : 'Ya, Hapus'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
