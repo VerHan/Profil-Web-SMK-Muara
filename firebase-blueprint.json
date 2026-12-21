@@ -207,7 +207,7 @@
         "guardianJob": { "type": "string", "maxLength": 100 },
         "mapLocation": { "type": "string", "maxLength": 60 },
         "completenessStatus": { "type": "string", "enum": ["belum_lengkap", "lengkap"] },
-        "checklist": { "type": "object", "description": "Status map for akte, kk, ijazahSkl, pasFoto, formulirFisik, and optional ktpOrtu." },
+        "checklist": { "type": "object", "description": "Status map for akte, kk, ijazahSkl, pasFoto, formulirFisik, optional ktpOrtu, and optional kip." },
         "missingItems": { "type": "array", "description": "Bounded summary list (max 10) of incomplete items." },
         "feeTotal": { "type": "integer" },
         "paidTotal": { "type": "integer" },
@@ -246,7 +246,7 @@
       "description": "Verification status and optional private link or compressed raster preview for physical/digital enrollment documents.",
       "type": "object",
       "properties": {
-        "docKey": { "type": "string", "enum": ["akte", "kk", "ijazahSkl", "pasFoto", "formulirFisik", "ktpOrtu"] },
+        "docKey": { "type": "string", "enum": ["akte", "kk", "ijazahSkl", "pasFoto", "formulirFisik", "ktpOrtu", "kip"] },
         "status": { "type": "string", "enum": ["belum", "ada", "revisi"] },
         "note": { "type": "string", "maxLength": 240 },
         "scanRef": { "type": "string", "maxLength": 400 },

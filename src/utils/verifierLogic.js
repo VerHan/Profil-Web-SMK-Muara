@@ -12,6 +12,7 @@ export const CHECKLIST_ITEMS = [
   { key: 'formulirFisik', label: 'Formulir Fisik', shortLabel: 'Formulir' },
   { key: 'akte', label: 'Akte Kelahiran', shortLabel: 'Akte' },
   { key: 'pasFoto', label: 'Pas Foto 3×4', shortLabel: 'Pas Foto' },
+  { key: 'kip', label: 'Kartu / Buku KIP (Bila Punya)', shortLabel: 'KIP', optional: true },
 ];
 
 export const VALID_CHECKLIST_KEYS = CHECKLIST_ITEMS.map((item) => item.key);
@@ -25,6 +26,7 @@ export const DEFAULT_CHECKLIST = {
   formulirFisik: 'belum',
   akte: 'belum',
   pasFoto: 'belum',
+  kip: 'belum',
 };
 
 export function createEmptyChecklist() {
@@ -84,8 +86,9 @@ export function maskSensitiveDigits(value, visibleTail = 4) {
 export function computeCompleteness(checklist = {}, identityFlags = {}) {
   const missingItems = [];
   let doneCount = 0;
+  const requiredItems = CHECKLIST_ITEMS.filter((item) => !item.optional);
 
-  for (const item of CHECKLIST_ITEMS) {
+  for (const item of requiredItems) {
     const status = checklist?.[item.key] || 'belum';
     if (status === 'ada') {
       doneCount += 1;
@@ -107,7 +110,7 @@ export function computeCompleteness(checklist = {}, identityFlags = {}) {
     else missingItems.push(idCheck.label);
   }
 
-  const totalCount = CHECKLIST_ITEMS.length + identityChecks.length;
+  const totalCount = requiredItems.length + identityChecks.length;
   const boundedMissing = missingItems.slice(0, 10);
 
   return {

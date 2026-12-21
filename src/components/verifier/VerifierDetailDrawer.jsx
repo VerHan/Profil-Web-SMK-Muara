@@ -21,12 +21,13 @@ import { compressEditorialPhoto } from '../../utils/imageCompress';
 const SCAN_ITEMS = [
   { key: 'ijazahSkl', label: 'Scan Ijazah / SKL' },
   { key: 'kk', label: 'Scan Kartu Keluarga (KK)' },
+  { key: 'akte', label: 'Scan Akte Kelahiran' },
   { key: 'ktpOrtu', label: 'Scan KTP Orang Tua / Wali' },
+  { key: 'kip', label: 'Scan Kartu / Buku KIP (Bila Punya)' },
 ];
 
 const EXTRA_CHECK_ITEMS = [
   { key: 'formulirFisik', label: 'Formulir Fisik' },
-  { key: 'akte', label: 'Akte Kelahiran' },
   { key: 'pasFoto', label: 'Pas Foto 3×4' },
 ];
 
@@ -132,6 +133,9 @@ export default function VerifierDetailDrawer({ record, onClose, onRecordUpdated 
 
   const hasIjazah = draftChecklist.ijazahSkl === 'ada';
   const hasKk = draftChecklist.kk === 'ada';
+  const hasAkte = draftChecklist.akte === 'ada';
+  const hasKtpOrtu = draftChecklist.ktpOrtu === 'ada';
+  const hasKip = draftChecklist.kip === 'ada';
   const paySummary = computePaymentSummary(localRecord.feeTotal, localRecord.paidTotal);
   const completeness = computeCompleteness(localRecord.checklist, {
     hasNik: localRecord.hasNik,
@@ -588,6 +592,84 @@ export default function VerifierDetailDrawer({ record, onClose, onRecordUpdated 
                       </div>
                     </div>
                   )}
+                </div>
+
+                {/* Akte Kelahiran */}
+                <div className={`vrf-check-card ${hasAkte ? 'is-checked' : ''}`}>
+                  <label className="vrf-check-toggle">
+                    <div className="vrf-check-left">
+                      <input
+                        type="checkbox"
+                        className="vrf-checkbox"
+                        checked={hasAkte}
+                        onChange={(e) => toggleMainDoc('akte', e.target.checked)}
+                      />
+                      <div>
+                        <div className="vrf-check-title">Ada Berkas Akte Kelahiran</div>
+                        <div className="vrf-check-hint">
+                          {hasAkte ? 'Berkas akte sudah dicek' : 'Centang jika berkas akte tersedia'}
+                        </div>
+                      </div>
+                    </div>
+                    <span
+                      className={hasAkte ? 'vrf-status-ok' : 'vrf-muted'}
+                      style={{ fontSize: '0.78rem' }}
+                    >
+                      {hasAkte ? 'Ada' : 'Belum'}
+                    </span>
+                  </label>
+                </div>
+
+                {/* Fotokopi KTP Orang Tua / Wali */}
+                <div className={`vrf-check-card ${hasKtpOrtu ? 'is-checked' : ''}`}>
+                  <label className="vrf-check-toggle">
+                    <div className="vrf-check-left">
+                      <input
+                        type="checkbox"
+                        className="vrf-checkbox"
+                        checked={hasKtpOrtu}
+                        onChange={(e) => toggleMainDoc('ktpOrtu', e.target.checked)}
+                      />
+                      <div>
+                        <div className="vrf-check-title">Ada Fotokopi KTP Orang Tua / Wali</div>
+                        <div className="vrf-check-hint">
+                          {hasKtpOrtu ? 'Fotokopi KTP wali sudah dicek' : 'Centang jika fotokopi KTP wali tersedia'}
+                        </div>
+                      </div>
+                    </div>
+                    <span
+                      className={hasKtpOrtu ? 'vrf-status-ok' : 'vrf-muted'}
+                      style={{ fontSize: '0.78rem' }}
+                    >
+                      {hasKtpOrtu ? 'Ada' : 'Belum'}
+                    </span>
+                  </label>
+                </div>
+
+                {/* Fotokopi Kartu / Buku KIP (Opsional - Bila Punya) */}
+                <div className={`vrf-check-card ${hasKip ? 'is-checked' : ''}`}>
+                  <label className="vrf-check-toggle">
+                    <div className="vrf-check-left">
+                      <input
+                        type="checkbox"
+                        className="vrf-checkbox"
+                        checked={hasKip}
+                        onChange={(e) => toggleMainDoc('kip', e.target.checked)}
+                      />
+                      <div>
+                        <div className="vrf-check-title">Ada Fotokopi Kartu / Buku KIP</div>
+                        <div className="vrf-check-hint">
+                          {hasKip ? 'Berkas KIP sudah dicek' : 'Opsional — centang bila siswa memiliki KIP'}
+                        </div>
+                      </div>
+                    </div>
+                    <span
+                      className={hasKip ? 'vrf-status-ok' : 'vrf-muted'}
+                      style={{ fontSize: '0.78rem' }}
+                    >
+                      {hasKip ? 'Ada' : 'Opsional'}
+                    </span>
+                  </label>
                 </div>
               </div>
             )}

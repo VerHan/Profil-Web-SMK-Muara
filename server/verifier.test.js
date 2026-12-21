@@ -49,11 +49,12 @@ test('computeCompleteness tracks missing physical docs and identity flags accura
   assert.deepEqual(legacyPartial.missingItems, ['Berkas KK (Revisi)', 'KTP Ortu']);
 
   const full = computeCompleteness(
-    { formulirFisik: 'ada', akte: 'ada', kk: 'ada', ijazahSkl: 'ada', pasFoto: 'ada', ktpOrtu: 'ada' },
+    { formulirFisik: 'ada', akte: 'ada', kk: 'ada', ijazahSkl: 'ada', pasFoto: 'ada', ktpOrtu: 'ada', kip: 'belum' },
     { hasNik: true, hasKkNumber: true, hasNisn: true }
   );
   assert.equal(full.status, 'lengkap');
   assert.equal(full.missingItems.length, 0);
+  assert.ok(!initial.missingItems.includes('KIP'));
 });
 
 test('computePaymentSummary calculates belum_bayar, cicilan, lunas, and remaining amount', () => {
