@@ -7,6 +7,13 @@
    All rules scoped under .vrf-* to avoid leaking into Web Profil.
    ============================================================ */
 
+.vrf-root,
+.vrf-root *,
+.vrf-root *::before,
+.vrf-root *::after {
+  box-sizing: border-box;
+}
+
 .vrf-root {
   min-height: 100vh;
   background: #F8FAFC;
@@ -14,6 +21,7 @@
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   display: flex;
   flex-direction: column;
+  overflow-x: hidden;
 }
 
 .vrf-mono {
@@ -38,16 +46,16 @@
 .vrf-topbar-inner {
   max-width: 1200px;
   margin: 0 auto;
-  height: 56px;
-  padding: 0 20px;
+  height: 54px;
+  padding: 0 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 24px;
+  gap: 8px;
 }
 
 .vrf-brand {
-  font-size: 0.98rem;
+  font-size: 0.92rem;
   font-weight: 700;
   letter-spacing: -0.01em;
   color: #FFFFFF;
@@ -89,7 +97,7 @@
 .vrf-topbar-actions {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 6px;
   flex-shrink: 0;
 }
 
@@ -99,7 +107,7 @@
   width: 100%;
   max-width: 1200px;
   margin: 0 auto;
-  padding: 20px 16px 88px;
+  padding: 16px 12px calc(80px + env(safe-area-inset-bottom, 0px));
 }
 
 /* ── Buttons ──────────────────────────────────────────────────── */
@@ -146,12 +154,12 @@
 }
 
 .vrf-btn-install {
-  min-height: 36px;
-  padding: 6px 12px;
+  min-height: 34px;
+  padding: 6px 10px;
   background: rgba(255, 255, 255, 0.14);
   color: #FFFFFF;
   border-color: rgba(255, 255, 255, 0.28);
-  font-size: 0.8rem;
+  font-size: 0.76rem;
 }
 
 .vrf-btn-install:hover:not(:disabled) {
@@ -159,12 +167,12 @@
 }
 
 .vrf-btn-ghost-dark {
-  min-height: 36px;
-  padding: 6px 12px;
+  min-height: 34px;
+  padding: 6px 10px;
   background: transparent;
   color: #E2E8F0;
   border-color: rgba(255, 255, 255, 0.22);
-  font-size: 0.8rem;
+  font-size: 0.76rem;
 }
 
 .vrf-btn-ghost-dark:hover:not(:disabled) {
@@ -216,16 +224,22 @@
 /* ── Headings & Copy ──────────────────────────────────────────── */
 .vrf-page-head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
+  flex-direction: column;
+  align-items: stretch;
   gap: 12px;
-  margin-bottom: 20px;
+  margin-bottom: 16px;
+}
+
+.vrf-page-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
 }
 
 .vrf-title {
   margin: 0;
-  font-size: 1.4rem;
+  font-size: 1.24rem;
   font-weight: 700;
   color: #0F172A;
   letter-spacing: -0.02em;
@@ -234,9 +248,9 @@
 
 .vrf-subtitle {
   margin: 4px 0 0;
-  font-size: 0.88rem;
+  font-size: 0.84rem;
   color: #475569;
-  line-height: 1.5;
+  line-height: 1.48;
 }
 
 .vrf-muted {
@@ -248,37 +262,48 @@
 .vrf-summary-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 20px;
+  gap: 8px;
+  margin-bottom: 16px;
 }
 
 .vrf-stat {
+  min-width: 0;
   background: #FFFFFF;
   border: 1px solid #E2E8F0;
   border-radius: 10px;
-  padding: 14px 16px;
+  padding: 12px;
 }
 
 .vrf-stat-label {
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   color: #64748B;
   font-weight: 500;
 }
 
 .vrf-stat-value {
-  margin-top: 6px;
-  font-size: 1.3rem;
+  margin-top: 4px;
+  font-size: 1.22rem;
   font-weight: 700;
   color: #0F172A;
   font-variant-numeric: tabular-nums;
   line-height: 1.2;
 }
 
+.vrf-stat-value.is-money {
+  font-size: 0.98rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .vrf-stat-sub {
   margin-top: 4px;
-  font-size: 0.78rem;
+  font-size: 0.73rem;
   color: #64748B;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ── Toolbar (Search + Segmented Filter) ──────────────────────── */
@@ -324,31 +349,38 @@
 }
 
 .vrf-search-input {
-  flex: 1 1 240px;
+  flex: 1 1 100%;
 }
 
 .vrf-major-select {
-  flex: 0 0 160px;
+  flex: 1 1 100%;
 }
 
 .vrf-segments {
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  gap: 4px;
   padding: 4px;
   background: #E2E8F0;
   border-radius: 9px;
 }
 
+.vrf-segments::-webkit-scrollbar {
+  display: none;
+}
+
 .vrf-seg-btn {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   min-height: 36px;
   padding: 6px 12px;
   border: none;
   border-radius: 6px;
   background: transparent;
   color: #334155;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
@@ -432,10 +464,48 @@
   font-weight: 600;
 }
 
+.vrf-row-missing {
+  font-size: 0.81rem;
+  line-height: 1.45;
+}
+
 .vrf-row-pay {
+  padding-top: 8px;
+  border-top: 1px dashed #E2E8F0;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
   font-size: 0.84rem;
   color: #0F172A;
   font-variant-numeric: tabular-nums;
+}
+
+.vrf-row-pay-amt {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.vrf-row-pay-sub {
+  font-size: 0.76rem;
+  text-align: right;
+}
+
+.vrf-intake-row {
+  padding: 14px;
+  border-bottom: 1px solid #E2E8F0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.vrf-intake-row:last-child {
+  border-bottom: none;
+}
+
+.vrf-intake-btn {
+  width: 100%;
 }
 
 .vrf-empty {
@@ -496,22 +566,22 @@
 }
 
 .vrf-drawer-head {
-  padding: 16px 20px;
+  padding: 14px 16px;
   border-bottom: 1px solid #E2E8F0;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   background: #FFFFFF;
 }
 
 .vrf-drawer-body {
   flex: 1;
   overflow-y: auto;
-  padding: 20px;
+  padding: 16px 14px calc(28px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 20px;
 }
 
 .vrf-section {
@@ -665,7 +735,7 @@
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  height: 58px;
+  height: calc(56px + env(safe-area-inset-bottom, 0px));
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
@@ -890,15 +960,17 @@
 
 .vrf-scan-top {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
 }
 
 .vrf-scan-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  margin-left: auto;
   flex-shrink: 0;
 }
 
@@ -966,11 +1038,14 @@
 }
 
 .vrf-pay-stat-val {
-  font-size: 0.88rem;
+  font-size: 0.8rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   margin-top: 2px;
   color: #0F172A;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .vrf-pay-quick {
@@ -1045,8 +1120,70 @@
 
 /* ── Responsive Desktop ───────────────────────────────────────── */
 @media (min-width: 768px) {
+  .vrf-topbar-inner {
+    height: 56px;
+    padding: 0 20px;
+    gap: 24px;
+  }
+
+  .vrf-brand {
+    font-size: 0.98rem;
+  }
+
+  .vrf-topbar-actions {
+    gap: 10px;
+  }
+
+  .vrf-btn-install,
+  .vrf-btn-ghost-dark {
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 0.8rem;
+  }
+
+  .vrf-page-head {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 20px;
+  }
+
+  .vrf-page-actions {
+    display: flex;
+    width: auto;
+    flex-wrap: wrap;
+  }
+
+  .vrf-title {
+    font-size: 1.4rem;
+  }
+
   .vrf-summary-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .vrf-stat {
+    padding: 14px 16px;
+  }
+
+  .vrf-stat-value.is-money {
+    font-size: 1.1rem;
+  }
+
+  .vrf-search-input {
+    flex: 1 1 240px;
+  }
+
+  .vrf-major-select {
+    flex: 0 0 160px;
+  }
+
+  .vrf-seg-btn {
+    flex: 1 1 auto;
+    font-size: 0.82rem;
   }
 
   .vrf-field-grid {
@@ -1057,12 +1194,36 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .vrf-pay-stat-val {
+    font-size: 0.88rem;
+  }
+
   .vrf-pay-quick {
     grid-template-columns: minmax(0, 1fr) 124px auto;
   }
 
   .vrf-pay-quick-btn {
     grid-column: auto;
+  }
+
+  .vrf-drawer-head {
+    padding: 16px 20px;
+  }
+
+  .vrf-drawer-body {
+    padding: 20px;
+    gap: 24px;
+  }
+
+  .vrf-intake-row {
+    padding: 14px 16px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .vrf-intake-btn {
+    width: auto;
   }
 
   .vrf-list-row {
@@ -1072,6 +1233,12 @@
   }
 
   .vrf-row-pay {
+    padding-top: 0;
+    border-top: none;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 2px;
     text-align: right;
   }
 }

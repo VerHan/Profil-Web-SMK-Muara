@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useOnlineStatus, usePWAInstall } from '../../hooks/usePWAInstall';
 
-export function PWAInstallButton({ className = '' }) {
+export function PWAInstallButton({ className = '', compact = false }) {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showGuide, setShowGuide] = useState(false);
 
@@ -14,7 +14,7 @@ export function PWAInstallButton({ className = '' }) {
         onClick={install}
         className={`vrf-btn vrf-btn-install ${className}`.trim()}
       >
-        Pasang Aplikasi
+        {compact ? 'Pasang' : 'Pasang Aplikasi'}
       </button>
     );
   }
@@ -27,7 +27,7 @@ export function PWAInstallButton({ className = '' }) {
           onClick={() => setShowGuide(true)}
           className={`vrf-btn vrf-btn-install ${className}`.trim()}
         >
-          Pasang di iPhone
+          {compact ? 'Pasang' : 'Pasang di iPhone'}
         </button>
 
         {showGuide && (

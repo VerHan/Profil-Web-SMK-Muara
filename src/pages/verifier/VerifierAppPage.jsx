@@ -155,7 +155,7 @@ export default function VerifierAppPage() {
           </nav>
 
           <div className="vrf-topbar-actions">
-            <PWAInstallButton />
+            <PWAInstallButton compact />
             <button type="button" className="vrf-btn vrf-btn-ghost-dark" onClick={handleSignOut}>
               Keluar
             </button>
@@ -185,7 +185,7 @@ export default function VerifierAppPage() {
                   Cari nomor pendaftaran pada map fisik untuk langsung melihat kekurangan berkas dan status pembayaran.
                 </p>
               </div>
-              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              <div className="vrf-page-actions">
                 <button type="button" className="vrf-btn vrf-btn-secondary" onClick={handleExportCsv} disabled={filteredRecords.length === 0}>
                   Ekspor CSV
                 </button>
@@ -215,7 +215,7 @@ export default function VerifierAppPage() {
               </div>
               <div className="vrf-stat">
                 <div className="vrf-stat-label">Dana Terkumpul</div>
-                <div className="vrf-stat-value" style={{ fontSize: '1.1rem' }}>
+                <div className="vrf-stat-value is-money">
                   {formatRupiah(summary.totalPaid)}
                 </div>
                 <div className="vrf-stat-sub">Sisa {formatRupiah(summary.totalRemaining)}</div>
@@ -298,7 +298,7 @@ export default function VerifierAppPage() {
                       </div>
                     </div>
 
-                    <div style={{ fontSize: '0.84rem', lineHeight: 1.45 }}>
+                    <div className="vrf-row-missing">
                       {rec.completenessStatus === 'lengkap' ? (
                         <span className="vrf-status-ok">Berkas lengkap</span>
                       ) : (
@@ -309,12 +309,12 @@ export default function VerifierAppPage() {
                     </div>
 
                     <div className="vrf-row-pay">
-                      <div style={{ fontWeight: 700 }}>{formatRupiah(rec.paidTotal)}</div>
-                      <div className="vrf-muted" style={{ fontSize: '0.78rem' }}>
+                      <span className="vrf-row-pay-amt">{formatRupiah(rec.paidTotal)}</span>
+                      <span className="vrf-muted vrf-row-pay-sub">
                         {rec.paymentStatus === 'lunas'
                           ? 'Lunas'
                           : `${getPaymentStatusLabel(rec.paymentStatus)} · Sisa ${formatRupiah(rec.remaining)}`}
-                      </div>
+                      </span>
                     </div>
                   </button>
                 ))
@@ -359,18 +359,7 @@ export default function VerifierAppPage() {
                 intakeResults.map((item) => {
                   const imported = existingByReg.get(item.regNumber);
                   return (
-                    <div
-                      key={item.intakeId || item.regNumber}
-                      style={{
-                        padding: '14px 16px',
-                        borderBottom: '1px solid #E2E8F0',
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        gap: '12px',
-                      }}
-                    >
+                    <div key={item.intakeId || item.regNumber} className="vrf-intake-row">
                       <div style={{ minWidth: 0 }}>
                         <div style={{ fontWeight: 700, fontSize: '0.95rem' }}>{item.name}</div>
                         <div className="vrf-meta-line" style={{ marginTop: '3px' }}>
@@ -389,7 +378,7 @@ export default function VerifierAppPage() {
                       {imported ? (
                         <button
                           type="button"
-                          className="vrf-btn vrf-btn-secondary"
+                          className="vrf-btn vrf-btn-secondary vrf-intake-btn"
                           onClick={() => {
                             setSelectedRecord(imported);
                             setTab('rekap');
@@ -400,7 +389,7 @@ export default function VerifierAppPage() {
                       ) : (
                         <button
                           type="button"
-                          className="vrf-btn vrf-btn-primary"
+                          className="vrf-btn vrf-btn-primary vrf-intake-btn"
                           disabled={importingReg === item.regNumber}
                           onClick={() => handlePullApplicant(item)}
                         >
