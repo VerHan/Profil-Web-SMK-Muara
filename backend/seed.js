@@ -6,10 +6,25 @@ dotenv.config();
 const prisma = new PrismaClient();
 
 async function main() {
+  const adminPassword = String(process.env.SEED_PORTAL_ADMIN_PASSWORD || '').trim();
+  const staffPassword = String(process.env.SEED_PORTAL_STAFF_PASSWORD || '').trim();
+  const weakDefaults = new Set(['admin123', 'staff123', 'password', 'password123', '12345678', '123456789012']);
+
+  if (
+    adminPassword.length < 12 ||
+    staffPassword.length < 12 ||
+    weakDefaults.has(adminPassword.toLowerCase()) ||
+    weakDefaults.has(staffPassword.toLowerCase())
+  ) {
+    throw new Error(
+      'SEED_PORTAL_ADMIN_PASSWORD dan SEED_PORTAL_STAFF_PASSWORD wajib diset dengan minimal 12 karakter yang kuat sebelum menjalankan seed.'
+    );
+  }
+
   const adminUsers = [
     {
       username: 'admin',
-      password: hashPassword(process.env.SEED_PORTAL_ADMIN_PASSWORD || 'admin123'),
+      password: hashPassword(adminPassword),
       name: 'Admin Web Profil',
       role: 'admin',
       roles: [],
@@ -17,7 +32,7 @@ async function main() {
     },
     {
       username: 'staff1',
-      password: hashPassword(process.env.SEED_PORTAL_STAFF_PASSWORD || 'staff123'),
+      password: hashPassword(staffPassword),
       name: 'Staff Humas & SPMB',
       role: 'staff',
       roles: [],

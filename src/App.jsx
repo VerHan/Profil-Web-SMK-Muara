@@ -33,6 +33,8 @@ const PPDBPage = lazy(() => import('./pages/public/PPDBPage'));
 const PPDBPacketPage = lazy(() => import('./pages/public/PPDBPacketPage'));
 const PortalAdminLoginPage = lazy(() => import('./pages/portal/PortalAdminLoginPage'));
 const PortalControlUnitPage = lazy(() => import('./pages/portal/PortalControlUnitPage'));
+const VerifierLoginPage = lazy(() => import('./pages/verifier/VerifierLoginPage'));
+const VerifierAppPage = lazy(() => import('./pages/verifier/VerifierAppPage'));
 
 function PortalAdminRoute({ children }) {
   const { isAuthenticated, isLoading, user } = useAuth();
@@ -45,6 +47,21 @@ function PortalAdminRoute({ children }) {
   }
   if (!isAuthenticated || !user || !['admin', 'staff'].includes(user.role)) {
     return <Navigate to="/portal-admin/login" replace />;
+  }
+  return children;
+}
+
+function VerifierRoute({ children }) {
+  const { isAuthenticated, isLoading, user } = useAuth();
+  if (isLoading) {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#F8FAFC' }}>
+        <LoadingSpinner message="Memverifikasi akses petugas verifikasi PPDB..." />
+      </div>
+    );
+  }
+  if (!isAuthenticated || !user || !['admin', 'staff'].includes(user.role)) {
+    return <Navigate to="/verifikasi/login" replace />;
   }
   return children;
 }
@@ -78,6 +95,17 @@ export default function App() {
                   }
                 />
                 <Route path="/portal-admin/*" element={<Navigate to="/portal-admin" replace />} />
+
+                <Route path="/verifikasi/login" element={<VerifierLoginPage />} />
+                <Route
+                  path="/verifikasi"
+                  element={
+                    <VerifierRoute>
+                      <VerifierAppPage />
+                    </VerifierRoute>
+                  }
+                />
+                <Route path="/verifikasi/*" element={<Navigate to="/verifikasi" replace />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
             </Suspense>

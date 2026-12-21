@@ -34,6 +34,7 @@ import {
   encodePpdbNotesWithSource,
   generateUniqueRegNumber,
   getFeeBreakdownForMajor,
+  isValidIndonesianPhone,
   normalizeIndonesianPhone,
   normalizeMajorCode,
   normalizeTrack,
@@ -54,10 +55,11 @@ import {
   validateAndPrepareEditorialPayload,
 } from './editorialService.js';
 import { createBridgeRouter } from './bridgeService.js';
-import { MOCK_NEWS, MOCK_USERS } from '../../src/services/mockData.js';
+import { MOCK_NEWS } from '../../src/services/mockData.js';
 
 const PORTAL_ALLOWED_ROLES = new Set(['admin', 'staff']);
 const newId = () => crypto.randomUUID();
+const DUMMY_PASSWORD_HASH = hashPassword(crypto.randomBytes(24).toString('hex'));
 
 function isValidCronSecretBearer(authHeader) {
   const secret = typeof process.env.CRON_SECRET === 'string' ? process.env.CRON_SECRET.trim() : '';
@@ -90,22 +92,54 @@ function buildSafePortalUser(rawUser) {
 export function createPortalRouter({ prisma = null, seedUsersOverride = null } = {}) {
   const router = express.Router();
 
-  // Memory stores (used only when DATABASE_URL is not configured)
-  const rawSeedUsers = Array.isArray(seedUsersOverride)
-    ? seedUsersOverride
-    : MOCK_USERS.filter((u) => PORTAL_ALLOWED_ROLES.has(normalizeRole(u.role)));
+  // Memory stores (used only when DATABASE_URL is not configured).
+  // Never seed hardcoded default passwords; only load explicit override or strong env credentials.
+  const buildEnvSeedUsers = () => {
+    const out = [];
+    const envAdminPwd = String(process.env.SEED_PORTAL_ADMIN_PASSWORD || '').trim();
+    const envStaffPwd = String(process.env.SEED_PORTAL_STAFF_PASSWORD || '').trim();
+    if (envAdminPwd.length >= 12) {
+      out.push({
+        id: 'env-admin',
+        username: 'admin',
+        password: hashPassword(envAdminPwd),
+        name: 'Admin Web Profil',
+        role: 'admin',
+        roles: [],
+        isActive: true,
+        tokenVersion: 1,
+      });
+    }
+    if (envStaffPwd.length >= 12) {
+      out.push({
+        id: 'env-staff',
+        username: 'staff1',
+        password: hashPassword(envStaffPwd),
+        name: 'Staff Humas & SPMB',
+        role: 'staff',
+        roles: [],
+        isActive: true,
+        tokenVersion: 1,
+      });
+    }
+    return out;
+  };
 
-  let memoryUsers = rawSeedUsers.map((u) => ({
-    id: u.id || newId(),
-    username: u.username,
-    password: String(u.password || '').startsWith('scrypt:') ? u.password : hashPassword(u.password || 'admin123'),
-    name: u.name,
-    role: normalizeRole(u.role),
-    roles: Array.isArray(u.roles) ? u.roles : [],
-    isPiket: false,
-    isActive: u.isActive !== false,
-    tokenVersion: u.tokenVersion || 1,
-  }));
+  const rawSeedUsers = Array.isArray(seedUsersOverride) ? seedUsersOverride : buildEnvSeedUsers();
+
+  let memoryUsers = rawSeedUsers
+    .filter((u) => u && u.username && u.password && PORTAL_ALLOWED_ROLES.has(normalizeRole(u.role)))
+    .map((u) => ({
+      id: u.id || newId(),
+      username: u.username,
+      password: String(u.password).startsWith('scrypt$') ? u.password : hashPassword(u.password),
+      name: u.name,
+      role: normalizeRole(u.role),
+      roles: Array.isArray(u.roles) ? u.roles : [],
+      isPiket: false,
+      isActive: u.isActive !== false,
+      tokenVersion: u.tokenVersion || 1,
+    }));
 
   let memoryBerita = MOCK_NEWS.map((n) => ({
     ...n,
@@ -136,6 +170,7 @@ export function createPortalRouter({ prisma = null, seedUsersOverride = null } =
   ];
   let memoryPpdbConfig = sanitizePpdbConfig(DEFAULT_PPDB_CONFIG);
   let memoryLogs = [];
+  const consumedChallengeNonces = new Map();
 
   const logAudit = createAuditLogger({
     writeLog: async ({ userId, userName, action, target, detail, ipAddress }) => {
@@ -205,7 +240,8 @@ export function createPortalRouter({ prisma = null, seedUsersOverride = null } =
       await prisma.$queryRaw`SELECT 1`;
       return res.status(200).json({ message: 'Pong! Web Profil Database is awake.' });
     } catch (err) {
-      return res.status(500).json({ error: err.message });
+      console.error('[Portal] ping error:', err?.message || err);
+      return res.status(500).json({ error: 'Database belum dapat dijangkau.' });
     }
   });
 
@@ -213,11 +249,8 @@ export function createPortalRouter({ prisma = null, seedUsersOverride = null } =
     const isAdmin = Boolean(req.authUser && normalizeRole(req.authUser.role) === 'admin');
     const hasCronSecret = Boolean(typeof process.env.CRON_SECRET === 'string' && process.env.CRON_SECRET.trim());
     const isValidCron = hasCronSecret && isValidCronSecretBearer(req.headers.authorization);
-    const isVercel = process.env.VERCEL === '1' || process.env.VERCEL === 'true';
-    const isVercelCron = String(req.headers['user-agent'] || '').toLowerCase().includes('vercel-cron');
-    const isFallbackCron = !hasCronSecret && isVercel && req.method === 'GET' && isVercelCron;
 
-    if (!isAdmin && !isValidCron && !isFallbackCron) {
+    if (!isAdmin && !isValidCron) {
       return res.status(401).json({ success: false, error: 'Otorisasi keep-alive ditolak.' });
     }
 
@@ -228,8 +261,8 @@ export function createPortalRouter({ prisma = null, seedUsersOverride = null } =
     try {
       const record = await prisma.systemHeartbeat.create({
         data: {
-          pingType: isValidCron || isFallbackCron ? 'AUTO_BOT' : 'MANUAL_ADMIN',
-          triggeredBy: isValidCron || isFallbackCron ? 'Vercel Cron' : req.authUser?.name || 'Admin',
+          pingType: isValidCron ? 'AUTO_BOT' : 'MANUAL_ADMIN',
+          triggeredBy: isValidCron ? 'Scheduled Cron' : req.authUser?.name || 'Admin',
           note: 'Web Profil Keep-Alive Ping',
         },
       });
@@ -239,7 +272,8 @@ export function createPortalRouter({ prisma = null, seedUsersOverride = null } =
         await prisma.$queryRaw`SELECT 1`;
         return res.json({ success: true, message: 'Database awake.', timestamp: new Date().toISOString() });
       } catch (err) {
-        return res.status(500).json({ success: false, error: err.message });
+        console.error('[Portal] keep-alive error:', err?.message || err);
+        return res.status(500).json({ success: false, error: 'Gagal memeriksa status database.' });
       }
     }
   });
@@ -262,18 +296,18 @@ export function createPortalRouter({ prisma = null, seedUsersOverride = null } =
         : memoryUsers.find((u) => u.username.toLowerCase() === username.toLowerCase());
 
       if (!found) {
+        await verifyPasswordAsync(password, DUMMY_PASSWORD_HASH);
         return res.status(401).json({ success: false, error: 'Username atau password salah.' });
       }
       if (found.isActive === false) {
-        return res.status(403).json({ success: false, error: 'Akun pengelola ini sedang dinonaktifkan.' });
+        await verifyPasswordAsync(password, DUMMY_PASSWORD_HASH);
+        return res.status(401).json({ success: false, error: 'Username atau password salah.' });
       }
 
       const role = normalizeRole(found.role);
       if (!PORTAL_ALLOWED_ROLES.has(role)) {
-        return res.status(403).json({
-          success: false,
-          error: 'Akun ini khusus aplikasi SIA Akademik. Hanya Admin Profil atau Staff yang dapat masuk ke Portal Control Unit.',
-        });
+        await verifyPasswordAsync(password, DUMMY_PASSWORD_HASH);
+        return res.status(401).json({ success: false, error: 'Username atau password salah.' });
       }
 
       const { valid, needsRehash } = await verifyPasswordAsync(password, found.password);
@@ -291,7 +325,8 @@ export function createPortalRouter({ prisma = null, seedUsersOverride = null } =
       setSessionCookie(req, res, token, { rememberMe });
       return res.json({ success: true, token, user: safeUser, rememberMe });
     } catch (err) {
-      return res.status(500).json({ success: false, error: err.message });
+      console.error('[Portal] auth/login error:', err?.message || err);
+      return res.status(500).json({ success: false, error: 'Terjadi gangguan saat memproses login.' });
     }
   });
 
@@ -314,23 +349,20 @@ export function createPortalRouter({ prisma = null, seedUsersOverride = null } =
         return res.status(200).json({ success: false, authenticated: false, user: null });
       }
       const safeUser = buildSafePortalUser(found);
-      const token = signToken(safeUser, { rememberMe: true });
+      const keepSession = req.authUser?.rememberMe === true;
+      const token = signToken(safeUser, { rememberMe: keepSession });
       return res.json({ success: true, authenticated: true, user: safeUser, token });
     } catch (err) {
-      return res.status(500).json({ success: false, error: err.message });
+      console.error('[Portal] auth/me error:', err?.message || err);
+      return res.status(500).json({ success: false, error: 'Gagal memverifikasi sesi.' });
     }
   });
 
   // --- Berita Publik & Antrean Moderasi ---
   const loadDecodedBerita = async () => {
     if (prisma) {
-      try {
-        const list = await prisma.berita.findMany({ orderBy: { date: 'desc' } });
-        if (list.length > 0) return list.map(decodeEditorialRecord).filter(Boolean);
-      } catch {
-        /* fallback */
-      }
-      return MOCK_NEWS.map((n) => decodeEditorialRecord({ ...n, isPublished: true })).filter(Boolean);
+      const list = await prisma.berita.findMany({ orderBy: { date: 'desc' } });
+      return list.map(decodeEditorialRecord).filter(Boolean);
     }
     return memoryBerita.map(decodeEditorialRecord).filter(Boolean);
   };
@@ -348,7 +380,8 @@ export function createPortalRouter({ prisma = null, seedUsersOverride = null } =
       );
       return res.json(publicList);
     } catch (err) {
-      return res.status(500).json({ error: err.message });
+      console.error('[Portal] GET /berita error:', err?.message || err);
+      return res.status(500).json({ error: 'Gagal memuat daftar berita.' });
     }
   });
 
@@ -365,7 +398,8 @@ export function createPortalRouter({ prisma = null, seedUsersOverride = null } =
       });
       return res.json({ success: true, data: filtered, counts });
     } catch (err) {
-      return res.status(500).json({ success: false, error: err.message });
+      console.error('[Portal] GET /berita/queue error:', err?.message || err);
+      return res.status(500).json({ success: false, error: 'Gagal memuat antrean editorial.' });
     }
   });
 
@@ -379,7 +413,7 @@ export function createPortalRouter({ prisma = null, seedUsersOverride = null } =
         const raw = memoryBerita.find((b) => b.id === req.params.id);
         if (raw) decoded = decodeEditorialRecord(raw);
       }
-      if (!decoded) {
+      if (!decoded && !prisma) {
         const fallback = MOCK_NEWS.find((n) => n.id === req.params.id);
         if (fallback) decoded = decodeEditorialRecord({ ...fallback, isPublished: true });
       }
@@ -394,7 +428,8 @@ export function createPortalRouter({ prisma = null, seedUsersOverride = null } =
       }
       return res.status(404).json({ error: 'Berita tidak ditemukan' });
     } catch (err) {
-      return res.status(500).json({ error: err.message });
+      console.error('[Portal] GET /berita/:id error:', err?.message || err);
+      return res.status(500).json({ error: 'Gagal memuat detail berita.' });
     }
   });
 
@@ -426,7 +461,8 @@ export function createPortalRouter({ prisma = null, seedUsersOverride = null } =
       memoryBerita.unshift(created);
       return res.json({ success: true, data: decodeEditorialRecord(created), message: 'Artikel berhasil disimpan.' });
     } catch (err) {
-      return res.status(500).json({ success: false, error: err.message });
+      console.error('[Portal] POST /berita error:', err?.message || err);
+      return res.status(500).json({ success: false, error: 'Gagal menyimpan artikel.' });
     }
   });
 
@@ -463,7 +499,8 @@ export function createPortalRouter({ prisma = null, seedUsersOverride = null } =
       await logAudit(req, { action: `PORTAL_EDITORIAL_${action.toUpperCase()}`, target: decoded.title });
       return res.json({ success: true, data: decoded, message: 'Status artikel diperbarui.' });
     } catch (err) {
-      return res.status(500).json({ success: false, error: err.message });
+      console.error('[Portal] PUT /berita/:id/review error:', err?.message || err);
+      return res.status(500).json({ success: false, error: 'Gagal memperbarui status artikel.' });
     }
   });
 
@@ -494,13 +531,18 @@ export function createPortalRouter({ prisma = null, seedUsersOverride = null } =
             isPublished: dbFields.isPublished,
           },
         });
-        return res.json({ success: true, data: decodeEditorialRecord(updated), message: 'Artikel berhasil diperbarui.' });
+        const decoded = decodeEditorialRecord(updated);
+        await logAudit(req, { action: 'PORTAL_EDITORIAL_UPDATE', target: decoded.id });
+        return res.json({ success: true, data: decoded, message: 'Artikel berhasil diperbarui.' });
       }
       const idx = memoryBerita.findIndex((b) => b.id === req.params.id);
       memoryBerita[idx] = { ...memoryBerita[idx], ...dbFields, updatedAt: new Date().toISOString() };
-      return res.json({ success: true, data: decodeEditorialRecord(memoryBerita[idx]), message: 'Artikel berhasil diperbarui.' });
+      const decoded = decodeEditorialRecord(memoryBerita[idx]);
+      await logAudit(req, { action: 'PORTAL_EDITORIAL_UPDATE', target: decoded.id });
+      return res.json({ success: true, data: decoded, message: 'Artikel berhasil diperbarui.' });
     } catch (err) {
-      return res.status(500).json({ success: false, error: err.message });
+      console.error('[Portal] PUT /berita/:id error:', err?.message || err);
+      return res.status(500).json({ success: false, error: 'Gagal memperbarui artikel.' });
     }
   });
 
@@ -511,9 +553,11 @@ export function createPortalRouter({ prisma = null, seedUsersOverride = null } =
       } else {
         memoryBerita = memoryBerita.filter((b) => b.id !== req.params.id);
       }
+      await logAudit(req, { action: 'PORTAL_EDITORIAL_DELETE', target: String(req.params.id || '').slice(0, 80) });
       return res.json({ success: true, message: 'Berita berhasil dihapus.' });
     } catch (err) {
-      return res.status(500).json({ success: false, error: err.message });
+      console.error('[Portal] DELETE /berita/:id error:', err?.message || err);
+      return res.status(500).json({ success: false, error: 'Gagal menghapus berita.' });
     }
   });
 
@@ -576,9 +620,11 @@ export function createPortalRouter({ prisma = null, seedUsersOverride = null } =
       } else {
         memoryPpdbConfig = sanitized;
       }
+      await logAudit(req, { action: 'PPDB_CONFIG_UPDATED', target: 'config/ppdb' });
       return res.json({ success: true, data: sanitized, message: 'Pengaturan PPDB berhasil disimpan.' });
     } catch (err) {
-      return res.status(500).json({ success: false, error: err.message });
+      console.error('[Portal] PUT /ppdb/config error:', err?.message || err);
+      return res.status(500).json({ success: false, error: 'Gagal menyimpan pengaturan PPDB.' });
     }
   });
 
@@ -604,6 +650,7 @@ export function createPortalRouter({ prisma = null, seedUsersOverride = null } =
       return res.status(404).json({ success: false, error: 'Data pendaftaran tidak ditemukan.' });
     }
     const decoded = decodePpdbRecord(record);
+    await logAudit(req, { action: 'PPDB_PACKET_QR_VIEW', target: decoded.regNumber, detail: { id: decoded.id } });
     return res.json({
       success: true,
       data: decoded,
@@ -657,6 +704,7 @@ export function createPortalRouter({ prisma = null, seedUsersOverride = null } =
           return item;
         })();
     const decoded = decodePpdbRecord(created);
+    await logAudit(req, { action: 'PPDB_OFFLINE_CREATE', target: decoded.regNumber, detail: { id: decoded.id, major: decoded.majorChoice } });
     const { token: packetToken, expiresAt: packetExpiresAt } = signPpdbPacketToken(created.id);
     return res.json({
       success: true,
@@ -678,7 +726,10 @@ export function createPortalRouter({ prisma = null, seedUsersOverride = null } =
         error: cfg.ppdbClosedMessage || 'Pendaftaran PPDB sedang ditutup sementara.',
       });
     }
-    const validation = validatePpdbSubmission(req.body, { isOfflineAdmin: false });
+    const validation = validatePpdbSubmission(req.body, {
+      isOfflineAdmin: false,
+      consumedNonces: consumedChallengeNonces,
+    });
     if (!validation.valid) {
       return res.status(validation.status || 400).json({
         success: false,
@@ -757,28 +808,43 @@ export function createPortalRouter({ prisma = null, seedUsersOverride = null } =
   });
 
   router.get('/ppdb', requireRole('admin', 'staff'), async (req, res) => {
-    const rows = prisma ? await prisma.ppdbRegistration.findMany({ orderBy: { createdAt: 'desc' } }) : memoryPpdb;
-    res.json(rows.map(decodePpdbRecord));
+    try {
+      const limitNum = Math.min(250, Math.max(1, Number(req.query.limit) || 250));
+      const rows = prisma
+        ? await prisma.ppdbRegistration.findMany({ orderBy: { createdAt: 'desc' }, take: limitNum })
+        : memoryPpdb.slice(0, limitNum);
+      await logAudit(req, { action: 'PPDB_LIST_VIEW', target: 'ppdb', detail: { count: rows.length } });
+      return res.json(rows.map(decodePpdbRecord));
+    } catch (err) {
+      console.error('[Portal] GET /ppdb error:', err?.message || err);
+      return res.status(500).json({ success: false, error: 'Gagal memuat daftar pendaftar PPDB.' });
+    }
   });
 
   router.get('/ppdb/:id/packet', requireRole('admin', 'staff'), async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
-    const record = prisma
-      ? await prisma.ppdbRegistration.findUnique({ where: { id: req.params.id } })
-      : memoryPpdb.find((p) => p.id === req.params.id);
-    if (!record) return res.status(404).json({ success: false, error: 'Data pendaftar tidak ditemukan.' });
-    const cfg = await loadConfig();
-    const decoded = decodePpdbRecord(record);
-    const { token: packetToken, expiresAt: packetExpiresAt } = signPpdbPacketToken(record.id);
-    return res.json({
-      success: true,
-      isCopy: true,
-      data: decoded,
-      packetToken,
-      packetExpiresAt,
-      feeBreakdown: getFeeBreakdownForMajor(cfg, decoded.majorChoice),
-      ppdbMeta: buildMeta(cfg),
-    });
+    try {
+      const record = prisma
+        ? await prisma.ppdbRegistration.findUnique({ where: { id: req.params.id } })
+        : memoryPpdb.find((p) => p.id === req.params.id);
+      if (!record) return res.status(404).json({ success: false, error: 'Data pendaftar tidak ditemukan.' });
+      const cfg = await loadConfig();
+      const decoded = decodePpdbRecord(record);
+      await logAudit(req, { action: 'PPDB_PACKET_VIEW', target: decoded.regNumber, detail: { id: decoded.id } });
+      const { token: packetToken, expiresAt: packetExpiresAt } = signPpdbPacketToken(record.id);
+      return res.json({
+        success: true,
+        isCopy: true,
+        data: decoded,
+        packetToken,
+        packetExpiresAt,
+        feeBreakdown: getFeeBreakdownForMajor(cfg, decoded.majorChoice),
+        ppdbMeta: buildMeta(cfg),
+      });
+    } catch (err) {
+      console.error('[Portal] GET /ppdb/:id/packet error:', err?.message || err);
+      return res.status(500).json({ success: false, error: 'Gagal memuat berkas pendaftar.' });
+    }
   });
 
   router.put('/ppdb/:id/status', requireRole('admin', 'staff'), async (req, res) => {
@@ -808,10 +874,12 @@ export function createPortalRouter({ prisma = null, seedUsersOverride = null } =
         where: { id: req.params.id },
         data: { status, notes: nextNotes },
       });
+      await logAudit(req, { action: 'PPDB_STATUS_UPDATE', target: decodedExisting.regNumber, detail: { status } });
       return res.json({ success: true, data: decodePpdbRecord(updated), message: `Status diperbarui ke "${status}".` });
     }
     const idx = memoryPpdb.findIndex((p) => p.id === req.params.id);
     memoryPpdb[idx] = { ...memoryPpdb[idx], status, notes: nextNotes };
+    await logAudit(req, { action: 'PPDB_STATUS_UPDATE', target: decodedExisting.regNumber, detail: { status } });
     return res.json({ success: true, data: decodePpdbRecord(memoryPpdb[idx]), message: `Status diperbarui ke "${status}".` });
   });
 
@@ -860,6 +928,29 @@ export function createPortalRouter({ prisma = null, seedUsersOverride = null } =
         })
       : existing.notes;
 
+    let validatedStudentPhone = existing.phoneStudent;
+    if (body.phoneStudent !== undefined && String(body.phoneStudent).trim() !== '') {
+      const normStudent = normalizeIndonesianPhone(body.phoneStudent);
+      if (!isValidIndonesianPhone(normStudent)) {
+        return res.status(400).json({ success: false, error: 'Format nomor WhatsApp siswa tidak valid.' });
+      }
+      validatedStudentPhone = normStudent;
+    }
+
+    let validatedParentPhone = existing.phoneParent;
+    if (body.phoneParent !== undefined) {
+      const rawParent = String(body.phoneParent || '').trim();
+      if (!rawParent || rawParent === '-') {
+        validatedParentPhone = '-';
+      } else {
+        const normParent = normalizeIndonesianPhone(rawParent);
+        if (!isValidIndonesianPhone(normParent)) {
+          return res.status(400).json({ success: false, error: 'Format nomor WhatsApp orang tua tidak valid.' });
+        }
+        validatedParentPhone = normParent;
+      }
+    }
+
     const patch = {
       status: body.status !== undefined && VALID_PPDB_STATUSES.has(body.status) ? body.status : existing.status,
       notes: nextNotes,
@@ -868,28 +959,34 @@ export function createPortalRouter({ prisma = null, seedUsersOverride = null } =
       ...(body.schoolOrigin ? { schoolOrigin: String(body.schoolOrigin).trim().slice(0, 120) } : {}),
       ...(body.majorChoice ? { majorChoice: normalizeMajorCode(body.majorChoice) } : {}),
       ...(body.track !== undefined ? { track: nextTrack } : {}),
-      ...(body.phoneStudent ? { phoneStudent: normalizeIndonesianPhone(body.phoneStudent) || existing.phoneStudent } : {}),
-      ...(body.phoneParent !== undefined
-        ? { phoneParent: normalizeIndonesianPhone(body.phoneParent) || '-' }
-        : {}),
+      phoneStudent: validatedStudentPhone,
+      phoneParent: validatedParentPhone,
       ...(body.address ? { address: String(body.address).trim().slice(0, 260) } : {}),
     };
     if (prisma) {
       const updated = await prisma.ppdbRegistration.update({ where: { id: req.params.id }, data: patch });
+      await logAudit(req, { action: 'PPDB_RECORD_UPDATE', target: decodedExisting.regNumber, detail: { status: patch.status } });
       return res.json({ success: true, data: decodePpdbRecord(updated), message: 'Data pendaftar diperbarui.' });
     }
     const idx = memoryPpdb.findIndex((p) => p.id === req.params.id);
     memoryPpdb[idx] = { ...memoryPpdb[idx], ...patch };
+    await logAudit(req, { action: 'PPDB_RECORD_UPDATE', target: decodedExisting.regNumber, detail: { status: patch.status } });
     return res.json({ success: true, data: decodePpdbRecord(memoryPpdb[idx]), message: 'Data pendaftar diperbarui.' });
   });
 
   router.delete('/ppdb/:id', requireRole('admin'), async (req, res) => {
-    if (prisma) {
-      await prisma.ppdbRegistration.delete({ where: { id: req.params.id } });
-    } else {
-      memoryPpdb = memoryPpdb.filter((p) => p.id !== req.params.id);
+    try {
+      if (prisma) {
+        await prisma.ppdbRegistration.delete({ where: { id: req.params.id } });
+      } else {
+        memoryPpdb = memoryPpdb.filter((p) => p.id !== req.params.id);
+      }
+      await logAudit(req, { action: 'PPDB_RECORD_DELETE', target: String(req.params.id || '').slice(0, 80) });
+      return res.json({ success: true, message: 'Data pendaftar PPDB berhasil dihapus.' });
+    } catch (err) {
+      console.error('[Portal] DELETE /ppdb/:id error:', err?.message || err);
+      return res.status(500).json({ success: false, error: 'Gagal menghapus data pendaftar.' });
     }
-    res.json({ success: true, message: 'Data pendaftar PPDB berhasil dihapus.' });
   });
 
   // --- Mount Authenticated Server-to-Server API Bridge (/api/bridge/*) ---
@@ -912,6 +1009,7 @@ export function createPortalRouter({ prisma = null, seedUsersOverride = null } =
 
 export function createPortalApiApp({ prisma = null, seedUsersOverride = null } = {}) {
   const app = express();
+  app.disable('x-powered-by');
   app.set('trust proxy', 1);
   app.use(securityHeadersMiddleware);
   app.use(cors(createCorsOptions()));
@@ -920,12 +1018,16 @@ export function createPortalApiApp({ prisma = null, seedUsersOverride = null } =
     next();
   });
   app.use(attachAuth);
-  app.use(express.json({ limit: '10mb' }));
-  app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+  // Larger payload limit strictly for editorial routes carrying compressed raster photos
+  const editorialJsonParser = express.json({ limit: '4mb' });
+  app.use('/api/berita', editorialJsonParser);
+  app.use('/api/bridge/editorial-submission', editorialJsonParser);
+  app.use(express.json({ limit: '256kb' }));
+  app.use(express.urlencoded({ extended: true, limit: '256kb' }));
 
   const loginIpLimiter = createRateLimiter({
     windowMs: 15 * 60 * 1000,
-    max: 60,
+    max: 20,
     keyGenerator: (req) => `portal_login_ip:${getClientIp(req)}`,
     message: 'Terlalu banyak percobaan login. Silakan tunggu sebentar.',
   });
@@ -935,9 +1037,16 @@ export function createPortalApiApp({ prisma = null, seedUsersOverride = null } =
     keyGenerator: (req) => `portal_ppdb:${getClientIp(req)}`,
     message: 'Terlalu banyak pengiriman PPDB. Silakan coba lagi nanti.',
   });
+  const packetLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 30,
+    keyGenerator: (req) => `portal_ppdb_packet:${getClientIp(req)}`,
+    message: 'Terlalu banyak percobaan membuka tautan berkas. Silakan coba lagi nanti.',
+  });
 
   app.post('/api/auth/login', loginIpLimiter);
   app.post('/api/ppdb', ppdbLimiter);
+  app.get('/api/ppdb/packet', packetLimiter);
   app.use('/api', createPortalRouter({ prisma, seedUsersOverride }));
 
   return app;

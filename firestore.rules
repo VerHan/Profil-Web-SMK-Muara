@@ -68,6 +68,34 @@ service cloud.firestore {
       return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
     }
 
+    function isSafeImageUrl(url) {
+      return url is string
+        && url.size() <= 480000
+        && (
+          url == ''
+          || url.matches('^/[^/\\\\].*$')
+          || url.matches('^https?://.*$')
+          || url.matches('^data:image/(jpeg|jpg|webp|png);base64,[A-Za-z0-9+/=]+$')
+        );
+    }
+
+    function isSafeOptionalProof(data, key, maxLen) {
+      return !(key in data)
+        || (
+          data[key] is string
+          && data[key].size() <= maxLen
+          && !data[key].lower().matches('^\\s*(javascript|data|vbscript|file|blob):.*$')
+          && !data[key].matches('^\\s*(//|/\\\\).*$')
+        );
+    }
+
+    function isSafeGalleryItem(item) {
+      return item is map
+        && item.keys().hasOnly(['url', 'caption'])
+        && (!('url' in item) || isSafeImageUrl(item.url))
+        && (!('caption' in item) || (item.caption is string && item.caption.size() <= 140));
+    }
+
     function isValidAdminRecord(data) {
       return data.keys().hasAll(['role', 'name', 'email', 'active', 'createdAt', 'updatedAt'])
         && data.keys().hasOnly(['role', 'name', 'email', 'active', 'createdAt', 'updatedAt'])
@@ -108,8 +136,8 @@ service cloud.firestore {
         && isValidOptionalString(data, 'ppdbAcceptanceNote', 600)
         && (!('ppdbWaves' in data) || (data.ppdbWaves is list && data.ppdbWaves.size() <= 6 && (data.ppdbWaves.size() == 0 || data.ppdbWaves[0] is map)))
         && (!('ppdbRequirements' in data) || (data.ppdbRequirements is list && data.ppdbRequirements.size() <= 12 && (data.ppdbRequirements.size() == 0 || data.ppdbRequirements[0] is string)))
-        && (!('ppdbFeesByMajor' in data) || data.ppdbFeesByMajor is map)
-        && (!('ppdbTutorialVideos' in data) || data.ppdbTutorialVideos is map)
+        && (!('ppdbFeesByMajor' in data) || (data.ppdbFeesByMajor is map && data.ppdbFeesByMajor.keys().hasOnly(['TKR', 'TSM', 'TITL', 'DKV'])))
+        && (!('ppdbTutorialVideos' in data) || (data.ppdbTutorialVideos is map && data.ppdbTutorialVideos.keys().hasOnly(['youtube', 'instagram', 'tiktok'])))
         && data.updatedAt is timestamp;
     }
 
@@ -137,8 +165,14 @@ service cloud.firestore {
         && isValidOptionalString(data, 'majorTag', 20)
         && (!('pinned' in data) || data.pinned is bool)
         && isValidOptionalString(data, 'authorRoleLabel', 60)
-        && isValidOptionalString(data, 'image', 480000)
-        && (!('gallery' in data) || (data.gallery is list && data.gallery.size() <= 3 && (data.gallery.size() == 0 || data.gallery[0] is map)))
+        && (!('image' in data) || isSafeImageUrl(data.image))
+        && (!('gallery' in data) || (
+          data.gallery is list
+          && data.gallery.size() <= 3
+          && (data.gallery.size() < 1 || isSafeGalleryItem(data.gallery[0]))
+          && (data.gallery.size() < 2 || isSafeGalleryItem(data.gallery[1]))
+          && (data.gallery.size() < 3 || isSafeGalleryItem(data.gallery[2]))
+        ))
         && isValidOptionalString(data, 'reviewNote', 500)
         && isValidOptionalString(data, 'reviewedBy', 100)
         && isValidOptionalString(data, 'reviewedAt', 40)
@@ -162,19 +196,19 @@ service cloud.firestore {
         ])
         && data.regNumber is string && data.regNumber.size() <= 20 && data.regNumber.matches('^PPDB-\\d{4}-\\d{5,6}$')
         && data.name is string && data.name.size() >= 3 && data.name.size() <= 100
-        && isValidOptionalString(data, 'nisn', 20)
+        && (!('nisn' in data) || (data.nisn is string && data.nisn.matches('^$|^\\d{10}$')))
         && data.gender in ['L', 'P']
         && data.schoolOrigin is string && data.schoolOrigin.size() >= 3 && data.schoolOrigin.size() <= 120
         && data.majorChoice in ['TKR', 'TSM', 'TITL', 'DKV']
         && data.track in ['Reguler', 'Prestasi']
         && isValidOptionalString(data, 'achievementTitle', 180)
         && (!('achievementLevel' in data) || (data.achievementLevel is string && data.achievementLevel in ['', 'Sekolah', 'Kecamatan', 'Kabupaten', 'Provinsi', 'Nasional']))
-        && isValidOptionalString(data, 'achievementProof', 300)
+        && isSafeOptionalProof(data, 'achievementProof', 300)
         && isValidOptionalString(data, 'fatherName', 100)
         && isValidOptionalString(data, 'motherName', 100)
         && isValidOptionalString(data, 'guardianJob', 100)
         && data.phoneStudent is string && data.phoneStudent.size() >= 10 && data.phoneStudent.size() <= 16 && data.phoneStudent.matches('^0\\d{9,14}$')
-        && data.phoneParent is string && data.phoneParent.size() >= 1 && data.phoneParent.size() <= 16
+        && data.phoneParent is string && data.phoneParent.size() >= 1 && data.phoneParent.size() <= 16 && data.phoneParent.matches('^-$|^0\\d{9,14}$')
         && isValidOptionalString(data, 'email', 120)
         && data.address is string && data.address.size() >= 5 && data.address.size() <= 260
         && data.status in ['Menunggu Verifikasi', 'Diterima', 'Cadangan', 'Ditolak']
@@ -312,10 +346,10 @@ service cloud.firestore {
     // ── News / Editorial Articles ───────────────────────────────────
     match /berita/{articleId} {
       allow get: if isValidId(articleId) && (
-        (existing().isPublished == true && existing().status == 'tayang')
+        (existing().isPublished == true && existing().status == 'tayang' && existing().visibility == 'publik')
         || isStaffOrAdmin()
       );
-      allow list: if (resource.data.isPublished == true && resource.data.status == 'tayang')
+      allow list: if (resource.data.isPublished == true && resource.data.status == 'tayang' && resource.data.visibility == 'publik')
         || isStaffOrAdmin();
       allow create: if isValidId(articleId)
         && isValidBerita(incoming())
@@ -422,6 +456,239 @@ service cloud.firestore {
       allow list: if isStaffOrAdmin();
       allow create: if isValidId(logId)
         && isValidAuditLog(incoming())
+        && incoming().actorUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && isStaffOrAdmin();
+      allow update, delete: if false;
+    }
+
+    // ── Verifikator PPDB Helpers & Hardened Collections ─────────────
+    function isValidRegNum(regNumber) {
+      return isValidId(regNumber)
+        && regNumber.size() <= 20
+        && regNumber.matches('^PPDB-\\d{4}-\\d{5,6}$');
+    }
+
+    function isValidChecklistMap(checklist) {
+      return checklist is map
+        && checklist.keys().hasAll(['akte', 'kk', 'ijazahSkl', 'pasFoto', 'formulirFisik'])
+        && checklist.keys().hasOnly(['akte', 'kk', 'ijazahSkl', 'pasFoto', 'formulirFisik'])
+        && checklist.akte in ['belum', 'ada', 'revisi']
+        && checklist.kk in ['belum', 'ada', 'revisi']
+        && checklist.ijazahSkl in ['belum', 'ada', 'revisi']
+        && checklist.pasFoto in ['belum', 'ada', 'revisi']
+        && checklist.formulirFisik in ['belum', 'ada', 'revisi'];
+    }
+
+    function isPaymentStatusConsistent(feeTotal, paidTotal, status) {
+      return (paidTotal == 0 && status == 'belum_bayar')
+        || (feeTotal > 0 && paidTotal >= feeTotal && status == 'lunas')
+        || (paidTotal > 0 && (feeTotal == 0 || paidTotal < feeTotal) && status == 'cicilan');
+    }
+
+    function isValidVerifikasiRecord(data, regNumber) {
+      return isValidRegNum(regNumber)
+        && data.keys().hasAll([
+          'regNumber', 'intakeId', 'name', 'gender', 'schoolOrigin', 'majorChoice',
+          'track', 'phoneStudent', 'phoneParent', 'address', 'completenessStatus',
+          'checklist', 'missingItems', 'feeTotal', 'paidTotal', 'paymentStatus',
+          'hasNik', 'hasKkNumber', 'hasNisn', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'regNumber', 'intakeId', 'name', 'gender', 'schoolOrigin', 'majorChoice',
+          'track', 'phoneStudent', 'phoneParent', 'address', 'fatherName', 'motherName',
+          'guardianJob', 'mapLocation', 'completenessStatus', 'checklist', 'missingItems',
+          'feeTotal', 'paidTotal', 'paymentStatus', 'hasNik', 'hasKkNumber', 'hasNisn',
+          'verifiedByUid', 'verifiedByName', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.regNumber == regNumber
+        && data.intakeId is string && data.intakeId.size() > 0 && data.intakeId.size() <= 128
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+        && data.gender in ['L', 'P']
+        && data.schoolOrigin is string && data.schoolOrigin.size() <= 120
+        && data.majorChoice in ['TKR', 'TSM', 'TITL', 'DKV']
+        && data.track in ['Reguler', 'Prestasi']
+        && data.phoneStudent is string && data.phoneStudent.size() <= 20
+        && data.phoneParent is string && data.phoneParent.size() <= 20
+        && data.address is string && data.address.size() <= 260
+        && isValidOptionalString(data, 'fatherName', 100)
+        && isValidOptionalString(data, 'motherName', 100)
+        && isValidOptionalString(data, 'guardianJob', 100)
+        && isValidOptionalString(data, 'mapLocation', 60)
+        && data.completenessStatus in ['belum_lengkap', 'lengkap']
+        && isValidChecklistMap(data.checklist)
+        && data.missingItems is list
+        && data.missingItems.size() <= 10
+        && (data.missingItems.size() == 0 || (data.missingItems[0] is string && data.missingItems[0].size() <= 60))
+        && data.feeTotal is int && data.feeTotal >= 0 && data.feeTotal <= 100000000
+        && data.paidTotal is int && data.paidTotal >= 0 && data.paidTotal <= 100000000
+        && data.paymentStatus in ['belum_bayar', 'cicilan', 'lunas']
+        && isPaymentStatusConsistent(data.feeTotal, data.paidTotal, data.paymentStatus)
+        && data.hasNik is bool
+        && data.hasKkNumber is bool
+        && data.hasNisn is bool
+        && isValidOptionalString(data, 'verifiedByUid', 128)
+        && isValidOptionalString(data, 'verifiedByName', 100)
+        && isValidOptionalString(data, 'notes', 600)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVerifikasiIdentity(data) {
+      return data.keys().hasAll(['nik', 'noKk', 'nisn', 'updatedByUid', 'updatedAt'])
+        && data.keys().hasOnly(['nik', 'noKk', 'nisn', 'updatedByUid', 'updatedAt'])
+        && data.nik is string && data.nik.matches('^$|^\\d{16}$')
+        && data.noKk is string && data.noKk.matches('^$|^\\d{16}$')
+        && data.nisn is string && data.nisn.matches('^$|^\\d{10}$')
+        && data.updatedByUid is string && data.updatedByUid.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVerifikasiDoc(data, docKey) {
+      return docKey in ['akte', 'kk', 'ijazahSkl', 'pasFoto', 'formulirFisik']
+        && data.keys().hasAll(['docKey', 'status', 'updatedByUid', 'updatedAt'])
+        && data.keys().hasOnly(['docKey', 'status', 'note', 'scanRef', 'scanDataUrl', 'updatedByUid', 'updatedAt'])
+        && data.docKey == docKey
+        && data.status in ['belum', 'ada', 'revisi']
+        && isValidOptionalString(data, 'note', 240)
+        && isSafeOptionalProof(data, 'scanRef', 400)
+        && (!('scanDataUrl' in data) || isSafeImageUrl(data.scanDataUrl))
+        && data.updatedByUid is string && data.updatedByUid.size() <= 128
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVerifikasiPayment(data, regNumber) {
+      return isValidRegNum(regNumber)
+        && data.keys().hasAll([
+          'regNumber', 'amount', 'method', 'paidAt',
+          'recordedByUid', 'recordedByName', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'regNumber', 'amount', 'method', 'receiptNo', 'note',
+          'paidAt', 'recordedByUid', 'recordedByName', 'createdAt'
+        ])
+        && data.regNumber == regNumber
+        && data.amount is int && data.amount > 0 && data.amount <= 100000000
+        && data.method in ['tunai', 'transfer', 'qris']
+        && isValidOptionalString(data, 'receiptNo', 60)
+        && isValidOptionalString(data, 'note', 240)
+        && data.paidAt is string && data.paidAt.size() == 10 && data.paidAt.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.recordedByUid is string && data.recordedByUid.size() <= 128
+        && data.recordedByName is string && data.recordedByName.size() >= 1 && data.recordedByName.size() <= 100
+        && data.createdAt is timestamp;
+    }
+
+    function isValidVerifikasiLog(data) {
+      return data.keys().hasAll(['actorUid', 'actorName', 'action', 'createdAt'])
+        && data.keys().hasOnly(['actorUid', 'actorName', 'regNumber', 'action', 'summary', 'createdAt'])
+        && data.actorUid is string && data.actorUid.size() <= 128
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 100
+        && isValidOptionalString(data, 'regNumber', 20)
+        && data.action is string && data.action.size() >= 1 && data.action.size() <= 80
+        && isValidOptionalString(data, 'summary', 400)
+        && data.createdAt is timestamp;
+    }
+
+    match /verifikasi_records/{regNumber} {
+      allow get: if isValidRegNum(regNumber) && isStaffOrAdmin();
+      allow list: if isStaffOrAdmin();
+      allow create: if isValidRegNum(regNumber)
+        && isValidVerifikasiRecord(incoming(), regNumber)
+        && incoming().paidTotal == 0
+        && incoming().paymentStatus == 'belum_bayar'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isStaffOrAdmin();
+      allow update: if isValidRegNum(regNumber)
+        && isValidVerifikasiRecord(incoming(), regNumber)
+        && isStaffOrAdmin()
+        && incoming().createdAt == existing().createdAt
+        && incoming().regNumber == existing().regNumber
+        && incoming().intakeId == existing().intakeId
+        && (incoming().paidTotal >= existing().paidTotal || isAdmin())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'gender', 'schoolOrigin', 'majorChoice', 'track',
+          'phoneStudent', 'phoneParent', 'address', 'fatherName', 'motherName',
+          'guardianJob', 'mapLocation', 'completenessStatus', 'checklist',
+          'missingItems', 'feeTotal', 'paidTotal', 'paymentStatus',
+          'hasNik', 'hasKkNumber', 'hasNisn', 'verifiedByUid', 'verifiedByName',
+          'notes', 'updatedAt'
+        ]);
+      allow delete: if isValidRegNum(regNumber) && isAdmin();
+
+      // Split Private PII Subcollection (NIK, No. KK, NISN) — single-doc get only
+      match /private/{privateId} {
+        allow get: if isValidRegNum(regNumber) && privateId == 'identity' && isStaffOrAdmin();
+        allow list: if false;
+        allow create: if isValidRegNum(regNumber)
+          && privateId == 'identity'
+          && isValidVerifikasiIdentity(incoming())
+          && incoming().updatedByUid == request.auth.uid
+          && incoming().updatedAt == request.time
+          && isStaffOrAdmin()
+          && exists(/databases/$(database)/documents/verifikasi_records/$(regNumber));
+        allow update: if isValidRegNum(regNumber)
+          && privateId == 'identity'
+          && isValidVerifikasiIdentity(incoming())
+          && incoming().updatedByUid == request.auth.uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'nik', 'noKk', 'nisn', 'updatedByUid', 'updatedAt'
+          ])
+          && isStaffOrAdmin()
+          && exists(/databases/$(database)/documents/verifikasi_records/$(regNumber));
+        allow delete: if isValidRegNum(regNumber) && privateId == 'identity' && isAdmin();
+      }
+
+      // Per-document checklist metadata & optional private link / compressed scan preview
+      match /documents/{docKey} {
+        allow get: if isValidRegNum(regNumber)
+          && docKey in ['akte', 'kk', 'ijazahSkl', 'pasFoto', 'formulirFisik']
+          && isStaffOrAdmin();
+        allow list: if isValidRegNum(regNumber) && isStaffOrAdmin();
+        allow create: if isValidRegNum(regNumber)
+          && isValidVerifikasiDoc(incoming(), docKey)
+          && incoming().updatedByUid == request.auth.uid
+          && incoming().updatedAt == request.time
+          && isStaffOrAdmin()
+          && exists(/databases/$(database)/documents/verifikasi_records/$(regNumber));
+        allow update: if isValidRegNum(regNumber)
+          && isValidVerifikasiDoc(incoming(), docKey)
+          && incoming().docKey == existing().docKey
+          && incoming().updatedByUid == request.auth.uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'note', 'scanRef', 'scanDataUrl', 'updatedByUid', 'updatedAt'
+          ])
+          && isStaffOrAdmin()
+          && exists(/databases/$(database)/documents/verifikasi_records/$(regNumber));
+        allow delete: if isValidRegNum(regNumber) && isAdmin();
+      }
+
+      // Immutable append-only payment ledger atomically synced to parent paidTotal
+      match /payments/{paymentId} {
+        allow get: if isValidRegNum(regNumber) && isValidId(paymentId) && isStaffOrAdmin();
+        allow list: if isValidRegNum(regNumber) && isStaffOrAdmin();
+        allow create: if isValidRegNum(regNumber)
+          && isValidId(paymentId)
+          && isValidVerifikasiPayment(incoming(), regNumber)
+          && incoming().recordedByUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && isStaffOrAdmin()
+          && exists(/databases/$(database)/documents/verifikasi_records/$(regNumber))
+          && getAfter(/databases/$(database)/documents/verifikasi_records/$(regNumber)).data.paidTotal
+            == get(/databases/$(database)/documents/verifikasi_records/$(regNumber)).data.paidTotal + incoming().amount;
+        allow update, delete: if false;
+      }
+    }
+
+    // ── Append-Only Verifikator Audit Logs (No Raw NIK/KK) ──────────
+    match /verifikasi_logs/{logId} {
+      allow get: if isValidId(logId) && isStaffOrAdmin();
+      allow list: if isStaffOrAdmin();
+      allow create: if isValidId(logId)
+        && isValidVerifikasiLog(incoming())
         && incoming().actorUid == request.auth.uid
         && incoming().createdAt == request.time
         && isStaffOrAdmin();

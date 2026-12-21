@@ -5,10 +5,7 @@ const scryptAsync = promisify(crypto.scrypt);
 
 // Lazy session signing key (evaluated on demand AFTER dotenv.config() has run):
 // 1. Primary: explicit server-side JWT_SECRET
-// 2. Serverless / preview stability fallback: deterministic HMAC derived from stable server env
-//    (DATABASE_URL / DIRECT_URL in production, or APPLET_ID / VERCEL_PROJECT_ID / K_SERVICE / APP_URL)
-//    so multi-instance deployments and container restarts share the exact same signing key.
-// 3. Local bare fallback (no env configured): process-scoped random 32-byte key.
+// 2. Fallback: process-scoped random 32-byte key (never derived from public URLs/service names).
 let cachedEphemeralSecret = null;
 let warnedSecretFallback = false;
 
@@ -17,29 +14,10 @@ export function getSessionSecret() {
   if (explicit) {
     return explicit;
   }
-  const envSeed = (
-    process.env.DATABASE_URL ||
-    process.env.DIRECT_URL ||
-    process.env.APPLET_ID ||
-    process.env.VERCEL_PROJECT_ID ||
-    process.env.K_SERVICE ||
-    process.env.APP_URL ||
-    ''
-  ).trim();
-  if (envSeed) {
-    if (process.env.NODE_ENV === 'production' && !warnedSecretFallback) {
-      warnedSecretFallback = true;
-      console.warn('[SIA Security] Notice: JWT_SECRET belum diset; menggunakan kunci sesi deterministik dari server env. Disarankan tetap menambahkan JWT_SECRET terpisah.');
-    }
-    return crypto
-      .createHmac('sha256', 'sia-smk-mu4ra-session-key-v1')
-      .update(envSeed)
-      .digest('hex');
-  }
   if (!cachedEphemeralSecret) {
     if (process.env.NODE_ENV === 'production' && !warnedSecretFallback) {
       warnedSecretFallback = true;
-      console.warn('[SIA Security] WARNING: JWT_SECRET dan DATABASE_URL belum diset; sesi hanya bertahan selama proses server hidup.');
+      console.warn('[SIA Security] WARNING: JWT_SECRET belum diset; menggunakan kunci acak sementara per proses server. Segera atur JWT_SECRET yang kuat di environment produksi.');
     }
     cachedEphemeralSecret = crypto.randomBytes(32).toString('hex');
   }
@@ -476,8 +454,12 @@ export function verifyToken(token) {
       return null;
     }
 
+    const decodedHeader = JSON.parse(base64UrlDecode(header));
+    if (!decodedHeader || decodedHeader.alg !== 'HS256') return null;
+
     const decoded = JSON.parse(base64UrlDecode(payload));
     const now = Math.floor(Date.now() / 1000);
+    if (!decoded || typeof decoded.sub !== 'string' || !decoded.sub.trim()) return null;
     if (!decoded.exp || decoded.exp < now) return null;
 
     const role = normalizeRole(decoded.role);
@@ -499,6 +481,7 @@ export function verifyToken(token) {
       roles,
       isPiket: roles.includes('guru_piket'),
       tokenVersion,
+      rememberMe: decoded.rm === true,
       teacherId: decoded.teacherId || null,
       studentId: decoded.studentId || null,
       homeroomClasses,
@@ -595,18 +578,18 @@ export function clearSessionCookie(req, res) {
 function passesCookieCsrfCheck(req) {
   const method = String(req.method || 'GET').toUpperCase();
   if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return true;
-  if (req.headers['x-requested-with']) return true;
   const origin = req.headers.origin;
   const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim().toLowerCase();
-  if (origin && host) {
+  if (origin) {
+    if (!host) return false;
     try {
       const originHost = new URL(origin).host.toLowerCase();
-      if (originHost === host) return true;
+      return originHost === host;
     } catch {
       return false;
     }
   }
-  return false;
+  return Boolean(req.headers['x-requested-with']);
 }
 
 /**
@@ -744,7 +727,9 @@ export function sanitizeSafeUrl(value) {
   if (!value || typeof value !== 'string') return null;
   const trimmed = value.trim();
   if (!trimmed) return null;
-  if (trimmed.startsWith('/')) return trimmed;
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//') && !trimmed.startsWith('/\\')) {
+    return trimmed;
+  }
   try {
     const parsed = new URL(trimmed);
     if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
@@ -756,23 +741,86 @@ export function sanitizeSafeUrl(value) {
   return null;
 }
 
-function isPrivateOrBlockedHost(hostname) {
+function parseAlternativeIpv4(host) {
+  // Reject non-standard numeric IPv4 representations (octal, hex, shorthand, single 32-bit int)
+  if (!/^[0-9a-fx.]+$/i.test(host)) return null;
+  const parts = host.split('.');
+  if (parts.length < 1 || parts.length > 4) return null;
+
+  const parsed = [];
+  for (let i = 0; i < parts.length; i += 1) {
+    const part = parts[i];
+    if (!part) return null;
+    let val;
+    if (/^0x[0-9a-f]+$/i.test(part)) {
+      val = parseInt(part, 16);
+    } else if (/^0[0-7]+$/.test(part)) {
+      val = parseInt(part, 8);
+    } else if (/^\d+$/.test(part)) {
+      val = parseInt(part, 10);
+    } else {
+      return null;
+    }
+    if (!Number.isInteger(val) || val < 0) return null;
+    parsed.push(val);
+  }
+
+  if (parsed.length === 1) {
+    const n = parsed[0];
+    if (n > 0xffffffff) return null;
+    return [(n >>> 24) & 255, (n >>> 16) & 255, (n >>> 8) & 255, n & 255];
+  }
+  if (parsed.length === 2) {
+    if (parsed[0] > 255 || parsed[1] > 0xffffff) return null;
+    return [parsed[0], (parsed[1] >>> 16) & 255, (parsed[1] >>> 8) & 255, parsed[1] & 255];
+  }
+  if (parsed.length === 3) {
+    if (parsed[0] > 255 || parsed[1] > 255 || parsed[2] > 0xffff) return null;
+    return [parsed[0], parsed[1], (parsed[2] >>> 8) & 255, parsed[2] & 255];
+  }
+  if (parsed.some((n) => n > 255)) return null;
+  return parsed;
+}
+
+function isBlockedIpv4Octets(octets) {
+  if (!Array.isArray(octets) || octets.length !== 4) return false;
+  const [a, b] = octets;
+  return (
+    a === 0 ||
+    a === 10 ||
+    a === 127 ||
+    (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168) ||
+    (a === 100 && b >= 64 && b <= 127)
+  );
+}
+
+export function isPrivateOrBlockedHost(hostname, { allowLocalhostInDev = false } = {}) {
   const host = String(hostname || '').trim().toLowerCase().replace(/^\[|\]$/g, '');
   if (!host) return true;
-  if (
+
+  const isLocalName =
     host === 'localhost' ||
-    host === '0.0.0.0' ||
+    host === '127.0.0.1' ||
     host === '::1' ||
+    host.endsWith('.localhost');
+  if (isLocalName) {
+    return !allowLocalhostInDev;
+  }
+
+  if (
+    host === '0.0.0.0' ||
     host === '::' ||
-    host.endsWith('.localhost') ||
     host.endsWith('.local') ||
     host.endsWith('.internal') ||
-    host === 'metadata.google.internal'
+    host === 'metadata.google.internal' ||
+    host === 'metadata'
   ) {
     return true;
   }
 
-  // IPv6 private / link-local / unique-local ranges
+  // IPv6 private / link-local / unique-local / IPv4-mapped ranges (dotted or hex)
   if (host.includes(':')) {
     if (
       host.startsWith('fc') ||
@@ -780,30 +828,39 @@ function isPrivateOrBlockedHost(hostname) {
       host.startsWith('fe8') ||
       host.startsWith('fe9') ||
       host.startsWith('fea') ||
-      host.startsWith('feb') ||
-      host.startsWith('::ffff:127.') ||
-      host.startsWith('::ffff:10.') ||
-      host.startsWith('::ffff:169.254.') ||
-      host.startsWith('::ffff:192.168.')
+      host.startsWith('feb')
     ) {
+      return true;
+    }
+    const mappedDotted = host.match(/::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/);
+    if (mappedDotted) {
+      const octets = parseAlternativeIpv4(mappedDotted[1]);
+      if (octets && (isBlockedIpv4Octets(octets) && !(allowLocalhostInDev && octets[0] === 127))) {
+        return true;
+      }
+      return true; // fail closed for any IPv4-mapped literal
+    }
+    const mappedHex = host.match(/::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+    if (mappedHex) {
+      const hi = parseInt(mappedHex[1], 16);
+      const lo = parseInt(mappedHex[2], 16);
+      const octets = [(hi >>> 8) & 255, hi & 255, (lo >>> 8) & 255, lo & 255];
+      if (isBlockedIpv4Octets(octets)) return true;
+      return true; // fail closed for any IPv4-mapped literal
+    }
+    if (host.startsWith('::ffff:')) {
       return true;
     }
     return false;
   }
 
-  // IPv4 literal checks (loopback, RFC1918, link-local / cloud metadata, CGNAT)
-  const ipv4Match = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (ipv4Match) {
-    const [a, b] = [Number(ipv4Match[1]), Number(ipv4Match[2])];
-    if (
-      a === 0 ||
-      a === 10 ||
-      a === 127 ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) ||
-      (a === 100 && b >= 64 && b <= 127)
-    ) {
+  // IPv4 literal checks including octal, hex, shorthand, and decimal forms
+  const octets = parseAlternativeIpv4(host);
+  if (octets) {
+    if (allowLocalhostInDev && octets[0] === 127 && octets[1] === 0 && octets[2] === 0 && octets[3] === 1) {
+      return false;
+    }
+    if (isBlockedIpv4Octets(octets)) {
       return true;
     }
   }
@@ -842,8 +899,10 @@ export function validateSafeWebhookUrl(rawUrl) {
 }
 
 /**
- * Restricted CORS helper (avoids wildcard '*' on authenticated APIs).
- * Supports same-origin custom domains, local dev, Cloud Run, Vercel, and .sch.id hosts.
+ * Restricted CORS helper for credentialed APIs.
+ * Allows only exact same-host requests, exact APP_URL origin, localhost in dev,
+ * and optional explicit comma-separated ALLOWED_CORS_ORIGINS env allowlist.
+ * Broad wildcard suffixes (*.vercel.app, *.run.app, *.sch.id) are never allowed.
  */
 export function createCorsOptions() {
   return (req, callback) => {
@@ -852,31 +911,46 @@ export function createCorsOptions() {
       credentials: true,
       allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
     };
-    if (!origin) return callback(null, { ...baseOptions, origin: true });
+    if (!origin) return callback(null, { ...baseOptions, origin: false });
     try {
       const parsed = new URL(origin);
+      if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+        return callback(null, { ...baseOptions, origin: false });
+      }
+      const normalizedOrigin = parsed.origin.toLowerCase();
       const originHost = parsed.host.toLowerCase();
       const host = parsed.hostname.toLowerCase();
       const reqHost = String(req.headers?.['x-forwarded-host'] || req.headers?.host || '')
         .split(',')[0]
         .trim()
         .toLowerCase();
-      let appUrlHost = '';
+
+      const explicitOrigins = new Set(
+        String(process.env.ALLOWED_CORS_ORIGINS || '')
+          .split(',')
+          .map((item) => item.trim().toLowerCase().replace(/\/+$/, ''))
+          .filter(Boolean)
+      );
+
+      let appUrlOrigin = '';
       if (process.env.APP_URL) {
         try {
-          appUrlHost = new URL(process.env.APP_URL).hostname.toLowerCase();
+          appUrlOrigin = new URL(process.env.APP_URL).origin.toLowerCase();
         } catch {
-          appUrlHost = '';
+          appUrlOrigin = '';
         }
       }
+
+      const isDevLocal =
+        process.env.NODE_ENV !== 'production' &&
+        (host === 'localhost' || host === '127.0.0.1');
+
       const isAllowed =
         (reqHost && originHost === reqHost) ||
-        (appUrlHost && host === appUrlHost) ||
-        host === 'localhost' ||
-        host === '127.0.0.1' ||
-        host.endsWith('.run.app') ||
-        host.endsWith('.vercel.app') ||
-        host.endsWith('.sch.id');
+        (appUrlOrigin && normalizedOrigin === appUrlOrigin) ||
+        explicitOrigins.has(normalizedOrigin) ||
+        isDevLocal;
+
       return callback(null, { ...baseOptions, origin: isAllowed });
     } catch {
       return callback(null, { ...baseOptions, origin: false });
@@ -988,11 +1062,12 @@ export function formatJakartaTimeHHMM(date = new Date()) {
  * Extract client IP behind reverse proxy (Vercel / Cloud Run / Nginx).
  */
 export function getClientIp(req) {
-  const xff = req.headers['x-forwarded-for'];
-  if (typeof xff === 'string' && xff.trim()) {
-    return xff.split(',')[0].trim();
+  // Rely on Express req.ip (respects `trust proxy: 1`) instead of blindly trusting
+  // the client-spoofable leftmost entry of X-Forwarded-For.
+  if (typeof req?.ip === 'string' && req.ip.trim()) {
+    return req.ip.trim();
   }
-  return req.ip || req.socket?.remoteAddress || 'unknown';
+  return req?.socket?.remoteAddress || 'unknown';
 }
 
 /**

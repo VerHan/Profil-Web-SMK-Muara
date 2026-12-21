@@ -1,0 +1,32 @@
+{
+  "id": "/verifikasi",
+  "name": "Verifikasi PPDB SMK MU4RA",
+  "short_name": "Verif PPDB",
+  "description": "Aplikasi verifikasi kelengkapan berkas, identitas siswa, dan riwayat pembayaran PPDB/SPMB SMK Muhammadiyah 04 Bangsri.",
+  "start_url": "/verifikasi",
+  "scope": "/verifikasi",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#0F254A",
+  "background_color": "#F8FAFC",
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

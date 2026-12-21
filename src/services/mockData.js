@@ -278,13 +278,13 @@ export const MOCK_NEWS = [
   },
 ];
 
-/* --- Data User untuk Login Mock --- */
+/* --- Data User Referensi (Tanpa Password di Bundle Klien) --- */
 export const MOCK_USERS = [
-  { id: 'u001', username: 'admin', password: 'admin123', name: 'Administrator', role: 'admin', avatar: null },
-  { id: 'u002', username: 'guru1', password: 'guru123', name: 'Ahmad Fauzi, S.Pd.', role: 'guru', teacherId: 'g001', avatar: null },
-  { id: 'u003', username: 'staff1', password: 'staff123', name: 'Rina Susanti', role: 'staff', avatar: null },
-  { id: 'u004', username: 'wali1', password: 'wali123', name: 'Hj. Mariam', role: 'wali_murid', studentId: 's001', avatar: null },
-  { id: 'u005', username: 'kepsek', password: 'kepsek123', name: 'Drs. H. Suharto, M.Pd.', role: 'kepsek', avatar: null },
+  { id: 'u001', username: 'admin', name: 'Administrator', role: 'admin', avatar: null },
+  { id: 'u002', username: 'guru1', name: 'Ahmad Fauzi, S.Pd.', role: 'guru', teacherId: 'g001', avatar: null },
+  { id: 'u003', username: 'staff1', name: 'Rina Susanti', role: 'staff', avatar: null },
+  { id: 'u004', username: 'wali1', name: 'Hj. Mariam', role: 'wali_murid', studentId: 's001', avatar: null },
+  { id: 'u005', username: 'kepsek', name: 'Drs. H. Suharto, M.Pd.', role: 'kepsek', avatar: null },
 ];
 
 /* --- Data Jurnal Sikap & Pelanggaran --- */

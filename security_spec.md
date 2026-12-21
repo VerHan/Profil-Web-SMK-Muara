@@ -10,7 +10,7 @@
    - `track` is strictly in `['Reguler', 'Prestasi']`.
    - If `track == 'Prestasi'`, `achievementTitle` (>= 3 chars) and `achievementLevel` (valid enum) are required.
    - `createdAt == request.time` and `updatedAt == request.time`.
-4. **Public Editorial Isolation (`berita`)**: Public users can only `get` or `list` articles where `isPublished == true && status == 'tayang'`. Only verified `admin` or `staff` can read drafts/review queue or mutate articles. Only `admin` can delete articles.
+4. **Public Editorial Isolation (`berita`)**: Public users can only `get` or `list` articles where `isPublished == true && status == 'tayang' && visibility == 'publik'`. Only verified `admin` or `staff` can read drafts/internal notices/review queue or mutate articles. Only `admin` can delete articles.
 5. **Single Public Config (`config/ppdb`)**: Public users can only `get` `config/ppdb` (no `list`, no write). Only `admin` can write/update.
 6. **Admin RBAC (`admins/{adminUid}`)**: Role checks NEVER trust client-sent role fields or custom claims. Bootstrap admin is the verified runtime owner email (`thelejendofujang@gmail.com` with `email_verified == true`), and delegated staff/admins are looked up from `/admins/{uid}` with `active == true`.
 7. **Append-Only Audit Logs (`audit_logs`)**: Staff/admins can read and append logs with `actorUid == request.auth.uid` and `createdAt == request.time`; nobody can update or delete logs.

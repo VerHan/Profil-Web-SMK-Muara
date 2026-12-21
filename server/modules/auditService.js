@@ -70,9 +70,13 @@ export function createTokenVersionGuard({ lookupUserState, ttlMs = 30 * 1000 } =
         }
         cache.set(userId, entry);
       } catch (err) {
-        // Fail open only if transient DB glitch? Better: fail closed for security, except log warning
-        console.warn('[SessionGuard] Failed checking user session version:', err.message);
-        return next();
+        // Fail closed when user state cannot be verified so revoked/deactivated accounts cannot pass
+        console.error('[SessionGuard] Failed checking user session version:', err?.message || err);
+        req.authUser = null;
+        return res.status(503).json({
+          success: false,
+          error: 'Verifikasi sesi sedang mengalami gangguan. Silakan coba kembali sebentar.',
+        });
       }
     }
 
@@ -260,6 +264,7 @@ export async function dispatchWebhookPayload(webhookUrl, payload, { fetchImpl = 
   try {
     const res = await fetchImpl(validation.url, {
       method: 'POST',
+      redirect: 'error',
       headers: {
         'Content-Type': 'application/json',
         'User-Agent': 'SIA-SMK-MU4RA-Notifier/1.0',

@@ -7,13 +7,15 @@
    - Cache-First only for hashed production /assets/ and static icons/images
    ============================================================ */
 
-const CACHE_NAME = 'sia-smk-mu4ra-v16';
+const CACHE_NAME = 'sia-smk-mu4ra-v18';
 
 const STATIC_ASSETS = [
   '/manifest.json',
+  '/manifest-verifikasi.json',
   '/favicon.svg',
   '/pwa-192x192.png',
   '/pwa-512x512.png',
+  '/pwa-maskable-512x512.png',
   '/apple-touch-icon.png',
 ];
 
@@ -58,10 +60,13 @@ self.addEventListener('fetch', (event) => {
   /* Bypass cross-origin requests */
   if (url.origin !== self.location.origin) return;
 
-  /* 0. Never intercept dev server modules, API routes, or admin dashboard routes */
+  /* 0. Never intercept dev server modules, API routes, admin portal, verifier PWA, or tokenized packet routes */
   if (
     url.pathname.startsWith('/api/') ||
     url.pathname.startsWith('/dashboard') ||
+    url.pathname.startsWith('/portal-admin') ||
+    url.pathname.startsWith('/verifikasi') ||
+    url.pathname.startsWith('/ppdb/berkas') ||
     url.pathname.startsWith('/src/') ||
     url.pathname.startsWith('/node_modules/') ||
     url.pathname.startsWith('/@')

@@ -9,6 +9,7 @@ import { onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import { auth, googleProvider } from '../services/firebase';
 import { resolveFirebasePortalUser } from '../services/firestoreService';
 import { clearAuthToken } from '../services/authToken';
+import { clearAttendanceCache } from '../services/attendanceCache';
 import { clearLastRoute } from '../utils/sessionRouting';
 
 export const AuthContext = createContext(null);
@@ -111,6 +112,7 @@ export function AuthProvider({ children }) {
 
   const logout = useCallback(async () => {
     clearAuthToken();
+    clearAttendanceCache();
     clearLastRoute();
     setUser(null);
     setFirebaseUser(null);

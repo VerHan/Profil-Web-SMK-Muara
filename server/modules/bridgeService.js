@@ -23,6 +23,7 @@ import {
   normalizeMajorTag,
   sanitizeEditorialImageUrl,
 } from './editorialService.js';
+import { isPrivateOrBlockedHost } from '../authUtils.js';
 import { decodePpdbRecord } from './ppdbService.js';
 
 export const MIN_BRIDGE_SECRET_LENGTH = 16;
@@ -50,66 +51,6 @@ export function verifyBridgeSecretHeader(providedHeader, expectedSecret) {
   return crypto.timingSafeEqual(digestA, digestB);
 }
 
-function isBlockedPrivateIpOrHost(hostname, { allowLocalhostInDev = false } = {}) {
-  const host = String(hostname || '').trim().toLowerCase().replace(/^\[|\]$/g, '');
-  if (!host) return true;
-
-  const isLocal =
-    host === 'localhost' ||
-    host === '127.0.0.1' ||
-    host === '::1' ||
-    host.endsWith('.localhost');
-  if (isLocal) {
-    return !allowLocalhostInDev;
-  }
-
-  if (
-    host === '0.0.0.0' ||
-    host === '::' ||
-    host.endsWith('.local') ||
-    host.endsWith('.internal') ||
-    host === 'metadata.google.internal'
-  ) {
-    return true;
-  }
-
-  if (host.includes(':')) {
-    if (
-      host.startsWith('fc') ||
-      host.startsWith('fd') ||
-      host.startsWith('fe8') ||
-      host.startsWith('fe9') ||
-      host.startsWith('fea') ||
-      host.startsWith('feb') ||
-      host.startsWith('::ffff:127.') ||
-      host.startsWith('::ffff:10.') ||
-      host.startsWith('::ffff:169.254.') ||
-      host.startsWith('::ffff:192.168.')
-    ) {
-      return true;
-    }
-    return false;
-  }
-
-  const ipv4 = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
-  if (ipv4) {
-    const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
-    if (
-      a === 0 ||
-      a === 10 ||
-      a === 127 ||
-      (a === 169 && b === 254) ||
-      (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) ||
-      (a === 100 && b >= 64 && b <= 127)
-    ) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
 /**
  * Validates outbound PORTAL_BRIDGE_URL to prevent SSRF / credential leakage.
  */
@@ -135,7 +76,7 @@ export function validateBridgeTargetUrl(rawUrl, { isProduction = process.env.NOD
   if (parsed.username || parsed.password) {
     return { valid: false, configured: true, url: '', error: 'PORTAL_BRIDGE_URL tidak boleh mengandung kredensial.' };
   }
-  if (isBlockedPrivateIpOrHost(parsed.hostname, { allowLocalhostInDev: !isProduction })) {
+  if (isPrivateOrBlockedHost(parsed.hostname, { allowLocalhostInDev: !isProduction })) {
     return { valid: false, configured: true, url: '', error: 'Host tujuan bridge tidak diizinkan demi keamanan jaringan.' };
   }
 
@@ -294,6 +235,7 @@ export async function forwardEditorialDraftToPortal(article, env = process.env) 
   try {
     const res = await fetch(`${targetCheck.url}/api/bridge/editorial-submission`, {
       method: 'POST',
+      redirect: 'error',
       signal: controller.signal,
       headers: {
         'Content-Type': 'application/json',
@@ -332,7 +274,7 @@ export async function forwardEditorialDraftToPortal(article, env = process.env) 
     return {
       attempted: true,
       synced: false,
-      error: err?.name === 'AbortError' ? 'Timeout menghubungi API Web Profil.' : err?.message || 'Gagal menghubungi Web Profil.',
+      error: err?.name === 'AbortError' ? 'Timeout menghubungi API Web Profil.' : 'Gagal menghubungi API Web Profil.',
     };
   } finally {
     clearTimeout(timer);
@@ -359,6 +301,7 @@ export async function fetchAcceptedPpdbFromPortal(env = process.env) {
   try {
     const res = await fetch(`${targetCheck.url}/api/bridge/ppdb-accepted`, {
       method: 'GET',
+      redirect: 'error',
       signal: controller.signal,
       headers: {
         'X-Portal-Sync-Key': secret,
@@ -382,7 +325,7 @@ export async function fetchAcceptedPpdbFromPortal(env = process.env) {
     return {
       configured: true,
       success: false,
-      error: err?.name === 'AbortError' ? 'Timeout menghubungi Web Profil.' : err?.message || 'Gagal menghubungi Web Profil.',
+      error: err?.name === 'AbortError' ? 'Timeout menghubungi Web Profil.' : 'Gagal menghubungi Web Profil.',
     };
   } finally {
     clearTimeout(timer);
@@ -455,17 +398,22 @@ export function createBridgeRouter({
 
       return res.status(501).json({ success: false, error: 'Storage artikel bridge tidak tersedia.' });
     } catch (err) {
-      return res.status(500).json({ success: false, error: err.message });
+      console.error('[Bridge] editorial-submission error:', err?.message || err);
+      return res.status(500).json({ success: false, error: 'Terjadi gangguan saat menyimpan draf artikel.' });
     }
   });
 
   router.get('/bridge/ppdb-accepted', async (req, res) => {
     try {
+      const limitNum = Math.min(500, Math.max(1, Number(req.query.limit) || 250));
       let allRows = [];
       if (prisma) {
-        allRows = await prisma.ppdbRegistration.findMany({ orderBy: { createdAt: 'desc' } });
+        allRows = await prisma.ppdbRegistration.findMany({
+          orderBy: { createdAt: 'desc' },
+          take: limitNum,
+        });
       } else if (typeof getMockPpdbList === 'function') {
-        allRows = getMockPpdbList();
+        allRows = getMockPpdbList().slice(0, limitNum);
       }
 
       const summary = {
@@ -481,15 +429,128 @@ export function createBridgeRouter({
         .map(toBridgeAcceptedPpdbDto)
         .filter(Boolean);
 
+      await logAudit(req, {
+        action: 'BRIDGE_PPDB_PULL',
+        target: 'ppdb-accepted',
+        detail: { count: accepted.length, limit: limitNum },
+      });
+
       return res.json({
         success: true,
         data: accepted,
         summary,
       });
     } catch (err) {
-      return res.status(500).json({ success: false, error: err.message });
+      console.error('[Bridge] ppdb-accepted error:', err?.message || err);
+      return res.status(500).json({ success: false, error: 'Terjadi gangguan saat mengambil data PPDB.' });
+    }
+  });
+
+  // Search ALL intake applicants (including 'Menunggu Verifikasi') by regNumber or name
+  // for the decoupled Verifikator PPDB app. Never returns NIK/KK or scan blobs.
+  router.get('/bridge/ppdb-search', async (req, res) => {
+    try {
+      const qRaw = String(req.query.q || '').trim().toLowerCase().slice(0, 80);
+      const statusFilter = String(req.query.status || 'all').trim();
+      const limitNum = Math.min(100, Math.max(1, Number(req.query.limit) || 40));
+
+      let allRows = [];
+      if (prisma) {
+        allRows = await prisma.ppdbRegistration.findMany({
+          orderBy: { createdAt: 'desc' },
+          take: 500,
+        });
+      } else if (typeof getMockPpdbList === 'function') {
+        allRows = getMockPpdbList().slice(0, 500);
+      }
+
+      const filtered = allRows
+        .filter((row) => {
+          if (statusFilter && statusFilter !== 'all' && row.status !== statusFilter) {
+            return false;
+          }
+          if (!qRaw) return true;
+          const hay = [row.regNumber, row.name, row.schoolOrigin, row.majorChoice]
+            .map((v) => String(v || '').toLowerCase())
+            .join(' ');
+          return hay.includes(qRaw);
+        })
+        .slice(0, limitNum)
+        .map(toBridgeAcceptedPpdbDto)
+        .filter(Boolean);
+
+      await logAudit(req, {
+        action: 'BRIDGE_PPDB_SEARCH',
+        target: 'ppdb-search',
+        detail: { count: filtered.length, hasQuery: Boolean(qRaw), limit: limitNum },
+      });
+
+      return res.json({
+        success: true,
+        data: filtered,
+        totalMatched: filtered.length,
+      });
+    } catch (err) {
+      console.error('[Bridge] ppdb-search error:', err?.message || err);
+      return res.status(500).json({ success: false, error: 'Terjadi gangguan saat mencari data pendaftar PPDB.' });
     }
   });
 
   return router;
+}
+
+/**
+ * Outbound Verifikator -> Web Profil: search intake applicants across all statuses.
+ * Used once Web Profil and Verifikator PPDB are split into two separate deployments.
+ */
+export async function searchIntakePpdbFromPortal(queryText = '', { status = 'all', limit = 40 } = {}, env = process.env) {
+  const secret = getBridgeSecret(env);
+  const targetCheck = validateBridgeTargetUrl(env?.PORTAL_BRIDGE_URL, {
+    isProduction: env?.NODE_ENV === 'production',
+  });
+  if (!targetCheck.configured || !isBridgeSecretValid(secret)) {
+    return { configured: false, success: false, error: 'PORTAL_BRIDGE_URL atau PORTAL_SYNC_SECRET belum dikonfigurasi.' };
+  }
+  if (!targetCheck.valid) {
+    return { configured: true, success: false, error: targetCheck.error };
+  }
+
+  const params = new URLSearchParams();
+  if (queryText) params.set('q', String(queryText).trim().slice(0, 80));
+  if (status) params.set('status', String(status).trim());
+  params.set('limit', String(Math.min(100, Math.max(1, Number(limit) || 40))));
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), BRIDGE_TIMEOUT_MS);
+  try {
+    const res = await fetch(`${targetCheck.url}/api/bridge/ppdb-search?${params.toString()}`, {
+      method: 'GET',
+      redirect: 'error',
+      signal: controller.signal,
+      headers: {
+        'X-Portal-Sync-Key': secret,
+      },
+    });
+    const payload = await res.json().catch(() => null);
+    if (!res.ok || !payload?.success) {
+      return {
+        configured: true,
+        success: false,
+        error: payload?.error || `Gagal mencari data PPDB dari Web Profil (HTTP ${res.status}).`,
+      };
+    }
+    return {
+      configured: true,
+      success: true,
+      data: Array.isArray(payload.data) ? payload.data : [],
+    };
+  } catch (err) {
+    return {
+      configured: true,
+      success: false,
+      error: err?.name === 'AbortError' ? 'Timeout menghubungi Web Profil.' : 'Gagal menghubungi Web Profil.',
+    };
+  } finally {
+    clearTimeout(timer);
+  }
 }

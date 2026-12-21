@@ -198,7 +198,8 @@ export function createPpdbChallenge() {
   const b = crypto.randomInt(1, 9);
   const answer = a + b;
   const exp = Date.now() + PPDB_CHALLENGE_TTL_MS;
-  const payload = { p: 'ppdb_chk', ans: answer, exp };
+  const jti = crypto.randomBytes(12).toString('base64url');
+  const payload = { p: 'ppdb_chk', ans: answer, exp, jti };
   const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
   const sig = hmacSign(encoded);
   return {
@@ -208,7 +209,7 @@ export function createPpdbChallenge() {
   };
 }
 
-export function verifyPpdbChallenge(challengeToken, providedAnswer) {
+export function verifyPpdbChallenge(challengeToken, providedAnswer, { consumedNonces = null } = {}) {
   if (typeof challengeToken !== 'string' || !challengeToken.includes('.')) {
     return { valid: false, error: 'Kode verifikasi tidak valid. Muat ulang halaman lalu coba lagi.' };
   }
@@ -226,12 +227,30 @@ export function verifyPpdbChallenge(challengeToken, providedAnswer) {
     if (!parsed || parsed.p !== 'ppdb_chk' || typeof parsed.ans !== 'number') {
       return { valid: false, error: 'Verifikasi tidak valid.' };
     }
-    if (Date.now() > Number(parsed.exp)) {
+    const now = Date.now();
+    const exp = Number(parsed.exp);
+    if (!Number.isFinite(exp) || now > exp) {
       return { valid: false, error: 'Sesi formulir sudah kedaluwarsa. Silakan muat ulang soal verifikasi.' };
     }
     const cleanNum = Number(String(providedAnswer ?? '').trim());
     if (!Number.isFinite(cleanNum) || cleanNum !== parsed.ans) {
       return { valid: false, error: 'Jawaban hitungan verifikasi belum tepat. Coba hitung ulang ya.' };
+    }
+    if (consumedNonces instanceof Map && typeof parsed.jti === 'string' && parsed.jti) {
+      if (consumedNonces.size > 5000) {
+        for (const [k, expiry] of consumedNonces.entries()) {
+          if (expiry <= now) consumedNonces.delete(k);
+        }
+        if (consumedNonces.size > 5000) {
+          const oldest = consumedNonces.keys().next().value;
+          if (oldest) consumedNonces.delete(oldest);
+        }
+      }
+      const prevExp = consumedNonces.get(parsed.jti);
+      if (prevExp && prevExp > now) {
+        return { valid: false, error: 'Kode verifikasi sudah pernah digunakan. Silakan muat ulang soal baru.' };
+      }
+      consumedNonces.set(parsed.jti, exp);
     }
     return { valid: true };
   } catch {
@@ -288,7 +307,10 @@ function sanitizePipeValue(raw, maxLen = 160) {
 function sanitizeProofValue(raw, maxLen = 300) {
   const cleaned = sanitizePipeValue(raw, maxLen);
   if (!cleaned) return '';
-  if (/^(javascript|data|vbscript):/i.test(cleaned)) {
+  if (/^(javascript|data|vbscript|file|blob):/i.test(cleaned)) {
+    return '';
+  }
+  if (/^(\/\/|\/\\)/.test(cleaned)) {
     return '';
   }
   return cleaned;
@@ -439,13 +461,13 @@ export function encodePpdbNotesWithSource(cleanNotes = '', source = 'Online', me
 /**
  * Validates and cleans PPDB registration input for both public online form and Admin offline counter.
  */
-export function validatePpdbSubmission(body = {}, { isOfflineAdmin = false } = {}) {
+export function validatePpdbSubmission(body = {}, { isOfflineAdmin = false, consumedNonces = null } = {}) {
   if (!isOfflineAdmin) {
     const honeypot = String(body.website || body.company || '').trim();
     if (honeypot.length > 0) {
       return { valid: false, status: 400, error: 'Permintaan tidak valid.' };
     }
-    const challengeCheck = verifyPpdbChallenge(body.challengeToken, body.challengeAnswer);
+    const challengeCheck = verifyPpdbChallenge(body.challengeToken, body.challengeAnswer, { consumedNonces });
     if (!challengeCheck.valid) {
       return { valid: false, status: 400, error: challengeCheck.error };
     }
@@ -574,9 +596,23 @@ export function validatePpdbSubmission(body = {}, { isOfflineAdmin = false } = {
   }
 
   const rawNisn = String(body.nisn || '').trim();
-  const nisn = rawNisn ? rawNisn.slice(0, 20) : null;
-  const rawEmail = String(body.email || '').trim();
-  const email = rawEmail ? rawEmail.slice(0, 120) : null;
+  if (rawNisn && !/^\d{10}$/.test(rawNisn)) {
+    return {
+      valid: false,
+      status: 400,
+      error: 'NISN harus terdiri dari tepat 10 digit angka.',
+    };
+  }
+  const nisn = rawNisn || null;
+  const rawEmail = String(body.email || '').trim().slice(0, 120);
+  if (rawEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail)) {
+    return {
+      valid: false,
+      status: 400,
+      error: 'Format alamat email belum valid.',
+    };
+  }
+  const email = rawEmail || null;
   const freeNotes = sanitizePipeValue(parsedFallback.notes, 400);
 
   return {

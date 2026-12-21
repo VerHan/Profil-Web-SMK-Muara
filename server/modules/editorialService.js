@@ -661,8 +661,14 @@ export function applyEditorialReviewAction(existing, payload = {}, authUser) {
     nextPinned = false;
   }
 
-  const title = payload.title ? String(payload.title).trim().slice(0, 180) : existing.title;
-  const content = payload.content ? String(payload.content).trim() : existing.content;
+  const title = payload.title !== undefined ? String(payload.title).trim().replace(/\s+/g, ' ') : existing.title;
+  if (title.length < 5 || title.length > 180) {
+    return { valid: false, statusCode: 400, error: 'Judul berita harus diisi antara 5 sampai 180 karakter.' };
+  }
+  const content = payload.content !== undefined ? String(payload.content).trim() : existing.content;
+  if (content.length < 20 || content.length > 20000) {
+    return { valid: false, statusCode: 400, error: 'Isi berita harus antara 20 sampai 20.000 karakter.' };
+  }
   const category = payload.category
     ? normalizeEditorialCategory(payload.category, existing.visibility)
     : existing.category;

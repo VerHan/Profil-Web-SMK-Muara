@@ -186,12 +186,115 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["regId", "year", "seqNumber", "source", "createdAt"]
+    },
+    "VerifikasiRecord": {
+      "title": "VerifikasiRecord",
+      "description": "Verifier workspace record keyed by regNumber (matches physical folder label). Contains checklist status, missing items, folder location, and payment totals — NO raw NIK/KK values.",
+      "type": "object",
+      "properties": {
+        "regNumber": { "type": "string", "pattern": "^PPDB-\\d{4}-\\d{5,6}$", "maxLength": 20 },
+        "intakeId": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "gender": { "type": "string", "enum": ["L", "P"] },
+        "schoolOrigin": { "type": "string", "maxLength": 120 },
+        "majorChoice": { "type": "string", "enum": ["TKR", "TSM", "TITL", "DKV"] },
+        "track": { "type": "string", "enum": ["Reguler", "Prestasi"] },
+        "phoneStudent": { "type": "string", "maxLength": 20 },
+        "phoneParent": { "type": "string", "maxLength": 20 },
+        "address": { "type": "string", "maxLength": 260 },
+        "fatherName": { "type": "string", "maxLength": 100 },
+        "motherName": { "type": "string", "maxLength": 100 },
+        "guardianJob": { "type": "string", "maxLength": 100 },
+        "mapLocation": { "type": "string", "maxLength": 60 },
+        "completenessStatus": { "type": "string", "enum": ["belum_lengkap", "lengkap"] },
+        "checklist": { "type": "object", "description": "Status map for akte, kk, ijazahSkl, pasFoto, formulirFisik." },
+        "missingItems": { "type": "array", "description": "Bounded summary list (max 10) of incomplete items." },
+        "feeTotal": { "type": "integer" },
+        "paidTotal": { "type": "integer" },
+        "paymentStatus": { "type": "string", "enum": ["belum_bayar", "cicilan", "lunas"] },
+        "hasNik": { "type": "boolean" },
+        "hasKkNumber": { "type": "boolean" },
+        "hasNisn": { "type": "boolean" },
+        "verifiedByUid": { "type": "string", "maxLength": 128 },
+        "verifiedByName": { "type": "string", "maxLength": 100 },
+        "notes": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "regNumber", "intakeId", "name", "gender", "schoolOrigin", "majorChoice",
+        "track", "phoneStudent", "phoneParent", "address", "completenessStatus",
+        "checklist", "missingItems", "feeTotal", "paidTotal", "paymentStatus",
+        "hasNik", "hasKkNumber", "hasNisn", "createdAt", "updatedAt"
+      ]
+    },
+    "VerifikasiIdentity": {
+      "title": "VerifikasiIdentity",
+      "description": "Split private subcollection document storing sensitive student identity numbers (NIK, No. KK, NISN). Single-doc get only; zero list queries.",
+      "type": "object",
+      "properties": {
+        "nik": { "type": "string", "pattern": "^$|^\\d{16}$", "maxLength": 16 },
+        "noKk": { "type": "string", "pattern": "^$|^\\d{16}$", "maxLength": 16 },
+        "nisn": { "type": "string", "pattern": "^$|^\\d{10}$", "maxLength": 10 },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["nik", "noKk", "nisn", "updatedByUid", "updatedAt"]
+    },
+    "VerifikasiDocument": {
+      "title": "VerifikasiDocument",
+      "description": "Verification status and optional private link or compressed raster preview for physical/digital enrollment documents.",
+      "type": "object",
+      "properties": {
+        "docKey": { "type": "string", "enum": ["akte", "kk", "ijazahSkl", "pasFoto", "formulirFisik"] },
+        "status": { "type": "string", "enum": ["belum", "ada", "revisi"] },
+        "note": { "type": "string", "maxLength": 240 },
+        "scanRef": { "type": "string", "maxLength": 400 },
+        "scanDataUrl": { "type": "string", "maxLength": 480000 },
+        "updatedByUid": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["docKey", "status", "updatedByUid", "updatedAt"]
+    },
+    "VerifikasiPayment": {
+      "title": "VerifikasiPayment",
+      "description": "Immutable append-only payment transaction recorded by verified staff/admin.",
+      "type": "object",
+      "properties": {
+        "regNumber": { "type": "string", "pattern": "^PPDB-\\d{4}-\\d{5,6}$", "maxLength": 20 },
+        "amount": { "type": "integer" },
+        "method": { "type": "string", "enum": ["tunai", "transfer", "qris"] },
+        "receiptNo": { "type": "string", "maxLength": 60 },
+        "note": { "type": "string", "maxLength": 240 },
+        "paidAt": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "recordedByUid": { "type": "string", "maxLength": 128 },
+        "recordedByName": { "type": "string", "maxLength": 100 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "regNumber", "amount", "method", "paidAt",
+        "recordedByUid", "recordedByName", "createdAt"
+      ]
+    },
+    "VerifikasiLog": {
+      "title": "VerifikasiLog",
+      "description": "Append-only audit trail for verifier actions (never stores raw NIK/KK values).",
+      "type": "object",
+      "properties": {
+        "actorUid": { "type": "string", "maxLength": 128 },
+        "actorName": { "type": "string", "maxLength": 100 },
+        "regNumber": { "type": "string", "maxLength": 20 },
+        "action": { "type": "string", "maxLength": 80 },
+        "summary": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actorUid", "actorName", "action", "createdAt"]
     }
   },
   "firestore": {
     "/admins/{adminUid}": {
       "schema": { "$ref": "#/entities/AdminUser" },
-      "description": "Authorized Portal Control Unit admin/staff accounts."
+      "description": "Authorized Portal Control Unit and Verifikator PPDB admin/staff accounts."
     },
     "/config/{configId}": {
       "schema": { "$ref": "#/entities/PpdbConfig" },
@@ -216,6 +319,26 @@
     "/audit_logs/{logId}": {
       "schema": { "$ref": "#/entities/AuditLog" },
       "description": "Append-only audit trail for admin/staff operations."
+    },
+    "/verifikasi_records/{regNumber}": {
+      "schema": { "$ref": "#/entities/VerifikasiRecord" },
+      "description": "Verifier master records keyed by regNumber (matches physical folder label). Admin/staff only; zero public access."
+    },
+    "/verifikasi_records/{regNumber}/private/identity": {
+      "schema": { "$ref": "#/entities/VerifikasiIdentity" },
+      "description": "Isolated sensitive identity fields (NIK, No. KK, NISN). Single-doc get only for admin/staff; no list queries."
+    },
+    "/verifikasi_records/{regNumber}/documents/{docKey}": {
+      "schema": { "$ref": "#/entities/VerifikasiDocument" },
+      "description": "Per-document verification status and optional private link or compressed scan preview. Admin/staff only."
+    },
+    "/verifikasi_records/{regNumber}/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/VerifikasiPayment" },
+      "description": "Immutable append-only payment ledger atomically synced to parent paidTotal. Admin/staff create/read only."
+    },
+    "/verifikasi_logs/{logId}": {
+      "schema": { "$ref": "#/entities/VerifikasiLog" },
+      "description": "Append-only verifier action log without raw NIK/KK values."
     }
   }
 }

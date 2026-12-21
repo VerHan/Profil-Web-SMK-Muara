@@ -164,7 +164,7 @@ export default class ErrorBoundary extends React.Component {
             </button>
           </div>
 
-          {!isChunk && errorMsg && (
+          {!import.meta.env.PROD && !isChunk && errorMsg && (
             <details style={{
               marginTop: '28px',
               maxWidth: '480px',

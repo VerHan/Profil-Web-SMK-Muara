@@ -1,0 +1,282 @@
+/* ============================================================
+   verifierLogic.js — Pure Logic & Validation for Verifikator PPDB
+   Framework-free helpers for NIK/KK/NISN validation, masking,
+   document completeness calculation, payment status math,
+   and safe search/filtering. Covered by unit tests.
+   ============================================================ */
+
+export const CHECKLIST_ITEMS = [
+  { key: 'formulirFisik', label: 'Formulir Fisik', shortLabel: 'Formulir' },
+  { key: 'akte', label: 'Akte Kelahiran', shortLabel: 'Akte' },
+  { key: 'kk', label: 'Kartu Keluarga (KK)', shortLabel: 'Berkas KK' },
+  { key: 'ijazahSkl', label: 'Ijazah / SKL', shortLabel: 'Ijazah/SKL' },
+  { key: 'pasFoto', label: 'Pas Foto 3×4', shortLabel: 'Pas Foto' },
+];
+
+export const VALID_CHECKLIST_KEYS = CHECKLIST_ITEMS.map((item) => item.key);
+export const VALID_DOC_STATUSES = ['belum', 'ada', 'revisi'];
+export const VALID_PAYMENT_METHODS = ['tunai', 'transfer', 'qris'];
+
+export const DEFAULT_CHECKLIST = {
+  formulirFisik: 'belum',
+  akte: 'belum',
+  kk: 'belum',
+  ijazahSkl: 'belum',
+  pasFoto: 'belum',
+};
+
+export function createEmptyChecklist() {
+  return { ...DEFAULT_CHECKLIST };
+}
+
+export function normalizeDigits(raw, maxLen = 16) {
+  return String(raw ?? '')
+    .replace(/[^\d]/g, '')
+    .slice(0, maxLen);
+}
+
+export function validateNik(raw) {
+  const clean = normalizeDigits(raw, 16);
+  if (!clean) return { valid: true, value: '' };
+  if (!/^\d{16}$/.test(clean)) {
+    return { valid: false, value: clean, error: 'NIK harus terdiri dari tepat 16 digit angka (atau kosongkan dulu).' };
+  }
+  return { valid: true, value: clean };
+}
+
+export function validateNoKk(raw) {
+  const clean = normalizeDigits(raw, 16);
+  if (!clean) return { valid: true, value: '' };
+  if (!/^\d{16}$/.test(clean)) {
+    return { valid: false, value: clean, error: 'Nomor KK harus terdiri dari tepat 16 digit angka (atau kosongkan dulu).' };
+  }
+  return { valid: true, value: clean };
+}
+
+export function validateNisn(raw) {
+  const clean = normalizeDigits(raw, 10);
+  if (!clean) return { valid: true, value: '' };
+  if (!/^\d{10}$/.test(clean)) {
+    return { valid: false, value: clean, error: 'NISN harus terdiri dari tepat 10 digit angka (atau kosongkan dulu).' };
+  }
+  return { valid: true, value: clean };
+}
+
+/**
+ * Masks sensitive numeric identifiers (NIK / No. KK / NISN) keeping only the
+ * trailing digits visible in UI lists or read-only views.
+ */
+export function maskSensitiveDigits(value, visibleTail = 4) {
+  const clean = String(value ?? '').replace(/\s+/g, '');
+  if (!clean) return 'Belum diisi';
+  if (clean.length <= visibleTail) return clean;
+  return `${'•'.repeat(Math.max(4, clean.length - visibleTail))}${clean.slice(-visibleTail)}`;
+}
+
+/**
+ * Deterministic checklist completeness calculation.
+ * Returns status ('lengkap' | 'belum_lengkap'), compact missingItems array (<= 10),
+ * and progress counters so staff instantly see what is missing without opening
+ * the physical folder or querying private identity docs.
+ */
+export function computeCompleteness(checklist = {}, identityFlags = {}) {
+  const missingItems = [];
+  let doneCount = 0;
+
+  for (const item of CHECKLIST_ITEMS) {
+    const status = checklist?.[item.key] || 'belum';
+    if (status === 'ada') {
+      doneCount += 1;
+    } else if (status === 'revisi') {
+      missingItems.push(`${item.shortLabel} (Revisi)`);
+    } else {
+      missingItems.push(item.shortLabel);
+    }
+  }
+
+  const identityChecks = [
+    { flag: Boolean(identityFlags?.hasNik), label: 'NIK' },
+    { flag: Boolean(identityFlags?.hasKkNumber), label: 'No. KK' },
+    { flag: Boolean(identityFlags?.hasNisn), label: 'NISN' },
+  ];
+
+  for (const idCheck of identityChecks) {
+    if (idCheck.flag) doneCount += 1;
+    else missingItems.push(idCheck.label);
+  }
+
+  const totalCount = CHECKLIST_ITEMS.length + identityChecks.length;
+  const boundedMissing = missingItems.slice(0, 10);
+
+  return {
+    status: boundedMissing.length === 0 ? 'lengkap' : 'belum_lengkap',
+    missingItems: boundedMissing,
+    doneCount,
+    totalCount,
+  };
+}
+
+export function computePaymentSummary(feeTotalRaw, paidTotalRaw) {
+  const feeTotal = Math.max(0, Math.round(Number(feeTotalRaw) || 0));
+  const paidTotal = Math.max(0, Math.round(Number(paidTotalRaw) || 0));
+  const remaining = Math.max(0, feeTotal - paidTotal);
+
+  let status = 'belum_bayar';
+  if (paidTotal === 0) {
+    status = 'belum_bayar';
+  } else if (feeTotal > 0 && paidTotal >= feeTotal) {
+    status = 'lunas';
+  } else {
+    status = 'cicilan';
+  }
+
+  return { feeTotal, paidTotal, remaining, status };
+}
+
+export function formatRupiah(amount) {
+  const num = Math.max(0, Math.round(Number(amount) || 0));
+  return `Rp ${num.toLocaleString('id-ID')}`;
+}
+
+export function getPaymentStatusLabel(status) {
+  if (status === 'lunas') return 'Lunas';
+  if (status === 'cicilan') return 'Cicilan';
+  return 'Belum Bayar';
+}
+
+export function getDocStatusLabel(status) {
+  if (status === 'ada') return 'Ada';
+  if (status === 'revisi') return 'Revisi';
+  return 'Belum';
+}
+
+export function getPaymentMethodLabel(method) {
+  if (method === 'transfer') return 'Transfer';
+  if (method === 'qris') return 'QRIS';
+  return 'Tunai';
+}
+
+export function filterVerifierRecords(
+  records = [],
+  { search = '', filter = 'semua', major = 'SEMUA' } = {}
+) {
+  const q = String(search || '').trim().toLowerCase();
+  const majorUpper = String(major || 'SEMUA').toUpperCase();
+
+  return (Array.isArray(records) ? records : []).filter((rec) => {
+    if (!rec) return false;
+    if (majorUpper !== 'SEMUA' && String(rec.majorChoice || '').toUpperCase() !== majorUpper) {
+      return false;
+    }
+
+    if (filter === 'kurang' && rec.completenessStatus !== 'belum_lengkap') return false;
+    if (filter === 'lengkap' && rec.completenessStatus !== 'lengkap') return false;
+    if (filter === 'belum_lunas' && rec.paymentStatus === 'lunas') return false;
+    if (filter === 'lunas' && rec.paymentStatus !== 'lunas') return false;
+
+    if (!q) return true;
+    const haystack = [
+      rec.regNumber,
+      rec.name,
+      rec.schoolOrigin,
+      rec.mapLocation,
+      rec.majorChoice,
+      ...(Array.isArray(rec.missingItems) ? rec.missingItems : []),
+    ]
+      .join(' ')
+      .toLowerCase();
+    return haystack.includes(q);
+  });
+}
+
+export function computeVerifierSummary(records = []) {
+  const list = Array.isArray(records) ? records : [];
+  let completeCount = 0;
+  let incompleteCount = 0;
+  let totalPaid = 0;
+  let totalFee = 0;
+  let paidOffCount = 0;
+
+  for (const rec of list) {
+    if (rec?.completenessStatus === 'lengkap') completeCount += 1;
+    else incompleteCount += 1;
+    const pay = computePaymentSummary(rec?.feeTotal, rec?.paidTotal);
+    totalPaid += pay.paidTotal;
+    totalFee += pay.feeTotal;
+    if (pay.status === 'lunas') paidOffCount += 1;
+  }
+
+  return {
+    totalRecords: list.length,
+    completeCount,
+    incompleteCount,
+    paidOffCount,
+    totalPaid,
+    totalFee,
+    totalRemaining: Math.max(0, totalFee - totalPaid),
+  };
+}
+
+export function computeMajorDefaultFee(ppdbConfig, majorCode) {
+  const code = String(majorCode || '').toUpperCase();
+  const cfg = ppdbConfig?.ppdbFeesByMajor?.[code];
+  if (!cfg || !Array.isArray(cfg.items)) return 0;
+  return cfg.items.reduce((sum, item) => sum + Math.max(0, Math.round(Number(item?.amount) || 0)), 0);
+}
+
+/**
+ * Safe CSV rows builder (excludes raw NIK/KK numbers completely).
+ */
+export function buildVerifierExportRows(records = []) {
+  return (Array.isArray(records) ? records : []).map((rec) => {
+    const pay = computePaymentSummary(rec.feeTotal, rec.paidTotal);
+    return {
+      'No. Pendaftaran': rec.regNumber || '-',
+      'Lokasi Map': rec.mapLocation || '-',
+      'Nama Siswa': rec.name || '-',
+      'Jurusan': rec.majorChoice || '-',
+      'Asal Sekolah': rec.schoolOrigin || '-',
+      'Status Berkas': rec.completenessStatus === 'lengkap' ? 'Lengkap' : 'Belum Lengkap',
+      'Kekurangan': Array.isArray(rec.missingItems) && rec.missingItems.length > 0
+        ? rec.missingItems.join(', ')
+        : '-',
+      'NIK Terisi': rec.hasNik ? 'Ya' : 'Belum',
+      'No. KK Terisi': rec.hasKkNumber ? 'Ya' : 'Belum',
+      'NISN Terisi': rec.hasNisn ? 'Ya' : 'Belum',
+      'Total Biaya': pay.feeTotal,
+      'Sudah Dibayar': pay.paidTotal,
+      'Sisa Tagihan': pay.remaining,
+      'Status Bayar': getPaymentStatusLabel(pay.status),
+      'No. WA Siswa': rec.phoneStudent || '-',
+      'No. WA Orang Tua': rec.phoneParent || '-',
+      'Catatan': rec.notes || '',
+    };
+  });
+}
+
+export function isValidSafeScanRef(raw) {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return true;
+  if (/^(javascript|data|vbscript|file|blob):/i.test(trimmed)) return false;
+  if (/^(\/\/|\/\\)/.test(trimmed)) return false;
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+export function buildFirestoreIntakeSearchMatch(record, queryText) {
+  const q = String(queryText || '').trim().toLowerCase();
+  if (!q) return true;
+  const hay = [
+    record?.regNumber,
+    record?.name,
+    record?.schoolOrigin,
+    record?.majorChoice,
+  ]
+    .join(' ')
+    .toLowerCase();
+  return hay.includes(q);
+}

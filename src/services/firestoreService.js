@@ -168,7 +168,8 @@ function sanitizeSafeUrl(raw, maxLen = 400) {
 function sanitizeProofText(raw, maxLen = 300) {
   const cleaned = cleanStr(raw, maxLen);
   if (!cleaned) return '';
-  if (/^(javascript|data|vbscript):/i.test(cleaned)) return '';
+  if (/^(javascript|data|vbscript|file|blob):/i.test(cleaned)) return '';
+  if (/^(\/\/|\/\\)/.test(cleaned)) return '';
   return cleaned;
 }
 
@@ -359,11 +360,14 @@ export function createLocalMathChallenge() {
 
 function verifyLocalMathChallenge(challengeToken, providedAnswer) {
   const raw = String(challengeToken || '');
-  if (!raw.startsWith('local:')) return true;
+  if (!raw.startsWith('local:')) return false;
   const parts = raw.split(':');
+  if (parts.length !== 4) return false;
   const a = Number(parts[1]);
   const b = Number(parts[2]);
-  if (!Number.isFinite(a) || !Number.isFinite(b)) return false;
+  const issuedAt = Number(parts[3]);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || !Number.isFinite(issuedAt)) return false;
+  if (Date.now() - issuedAt > 2 * 60 * 60 * 1000) return false;
   return Number(String(providedAnswer ?? '').trim()) === a + b;
 }
 
@@ -728,10 +732,19 @@ export async function fsSubmitPublicPpdb(data = {}) {
     return { success: false, error: 'Alamat tempat tinggal minimal 5 huruf.' };
   }
 
+  const cleanNisn = cleanStr(data.nisn, 20);
+  if (cleanNisn && !/^\d{10}$/.test(cleanNisn)) {
+    return { success: false, error: 'NISN harus terdiri dari tepat 10 digit angka.' };
+  }
+  const cleanEmail = cleanStr(data.email, 120);
+  if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    return { success: false, error: 'Format alamat email belum valid.' };
+  }
+
   const docId = generateSecureDocId('reg');
   const payloadBase = {
     name,
-    nisn: cleanStr(data.nisn, 20),
+    nisn: cleanNisn,
     gender,
     schoolOrigin,
     majorChoice,
@@ -744,7 +757,7 @@ export async function fsSubmitPublicPpdb(data = {}) {
     guardianJob,
     phoneStudent,
     phoneParent,
-    email: cleanStr(data.email, 120),
+    email: cleanEmail,
     address,
     status: 'Menunggu Verifikasi',
     notes: '',
@@ -849,7 +862,7 @@ export async function fsSubmitOfflinePpdb(data = {}) {
       payloadBase,
       source: 'Offline',
     });
-    await writeAuditLog('PPDB_OFFLINE_CREATE', regNumber, `${name} (${majorCode})`);
+    await writeAuditLog('PPDB_OFFLINE_CREATE', regNumber, `Jurusan: ${majorCode}`);
     const nowIso = new Date().toISOString();
     const record = {
       ...ppdbPayload,
@@ -886,6 +899,7 @@ export async function fsGetPpdbList() {
   try {
     const q = query(collection(db, path), orderBy('createdAt', 'desc'), limit(250));
     const snap = await getDocs(q);
+    await writeAuditLog('PPDB_LIST_VIEW', 'ppdb', `Memuat ${snap.docs.length} data pendaftar`);
     return snap.docs.map(mapPpdbDoc);
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, path);
@@ -903,6 +917,7 @@ export async function fsGetAdminPpdbPacket(id) {
       return { success: false, error: 'Data pendaftar tidak ditemukan.' };
     }
     const record = mapPpdbDoc(regSnap);
+    await writeAuditLog('PPDB_PACKET_VIEW', record.regNumber || id, 'Membuka salinan berkas pendaftar');
     return {
       success: true,
       isCopy: true,
@@ -1019,17 +1034,37 @@ function buildAutoExcerpt(content, providedExcerpt = '') {
   return cleanStr(String(content || '').replace(/[#*_`>]/g, ' '), 180);
 }
 
+function sanitizeSafeImageUrl(raw, maxLen = 480000) {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed || trimmed.length > maxLen) return '';
+  if (/^\/[^/\\]/.test(trimmed)) return trimmed;
+  if (/^data:image\/(jpeg|jpg|webp|png);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.toString();
+    }
+  } catch {
+    return '';
+  }
+  return '';
+}
+
 function normalizeGallery(galleryInput, fallbackImage = '') {
   const arr = Array.isArray(galleryInput) ? galleryInput : [];
   const clean = arr
-    .filter((item) => item && typeof item.url === 'string' && item.url.length > 0 && item.url.length <= 480000)
-    .slice(0, 3)
+    .filter((item) => item && typeof item.url === 'string')
     .map((item) => ({
-      url: item.url,
+      url: sanitizeSafeImageUrl(item.url),
       caption: cleanStr(item.caption || '', 140),
-    }));
+    }))
+    .filter((item) => item.url.length > 0)
+    .slice(0, 3);
   if (clean.length === 0 && typeof fallbackImage === 'string' && fallbackImage.trim()) {
-    clean.push({ url: fallbackImage.trim().slice(0, 480000), caption: '' });
+    const safeFallback = sanitizeSafeImageUrl(fallbackImage);
+    if (safeFallback) {
+      clean.push({ url: safeFallback, caption: '' });
+    }
   }
   return clean;
 }
@@ -1041,6 +1076,7 @@ export async function fsGetPublishedNews(categoryFilter = '') {
       collection(db, path),
       where('isPublished', '==', true),
       where('status', '==', 'tayang'),
+      where('visibility', '==', 'publik'),
       limit(60)
     );
     const snap = await getDocs(q);
@@ -1113,7 +1149,7 @@ export async function fsAddNews(data = {}) {
     ? String(data.date)
     : getTodayYmd();
 
-  const docId = `art_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  const docId = generateSecureDocId('art');
   const payload = {
     title,
     excerpt: buildAutoExcerpt(content, data.excerpt),
