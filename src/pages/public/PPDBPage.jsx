@@ -37,23 +37,23 @@ const PPDB_REGISTRATION_FLOW = [
   {
     step: '02',
     title: 'Siapkan Berkas',
-    desc: 'Fotokopi Ijazah/SKL, KK, Akta, dan pas foto 3x4.',
+    desc: 'Fotokopi Ijazah/SKL, KK, Akta, KTP wali, dan pas foto 3×4.',
     image: ppdbFlowSiapkanBerkasImg,
     alt: 'Ilustrasi siswa menyiapkan kelengkapan berkas pendaftaran PPDB',
   },
   {
     step: '03',
     title: 'Kumpul ke Sekolah',
-    desc: 'Serahkan berkas ke panitia. Cetak bukti dibantu gratis.',
+    desc: 'Serahkan berkas ke panitia — bisa langsung diverifikasi di hari yang sama.',
     image: ppdbFlowKumpulBerkasImg,
     alt: 'Ilustrasi siswa menyerahkan berkas pendaftaran kepada panitia PPDB sekolah',
   },
   {
     step: '04',
-    title: 'Daftar Ulang',
-    desc: 'Verifikasi bersama wali dan ukur seragam siswa baru.',
+    title: 'Verifikasi & Daftar Ulang',
+    desc: 'Setelah data diterima, admin dapat langsung melakukan verifikasi.',
     image: ppdbFlowDaftarUlangImg,
-    alt: 'Ilustrasi siswa menerima kartu penerimaan resmi dan seragam setelah daftar ulang',
+    alt: 'Ilustrasi siswa menerima kartu penerimaan resmi setelah verifikasi dan daftar ulang',
   },
 ];
 
@@ -701,7 +701,7 @@ export default function PPDBPage() {
 
     return (
       <div style={{ background: '#F8FAFC', minHeight: '85vh', padding: 'clamp(2rem, 4vw, 3.5rem) 1rem 4.5rem' }}>
-        <div style={{ maxWidth: '880px', margin: '0 auto' }}>
+        <div style={{ maxWidth: '980px', margin: '0 auto' }}>
           <div
             className="ppdb-no-print"
             style={{
@@ -1001,7 +1001,7 @@ export default function PPDBPage() {
       >
         <div
           style={{
-            maxWidth: '960px',
+            maxWidth: '1160px',
             margin: '0 auto',
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 270px), 1fr))',
@@ -1052,9 +1052,10 @@ export default function PPDBPage() {
       <div
         ref={wizardTopRef}
         style={{
-          maxWidth: '760px',
+          maxWidth: showRegistrationForm ? '860px' : '1160px',
           margin: 'clamp(1.75rem, 3.5vw, 2.5rem) auto 0',
           padding: '0 1rem',
+          transition: 'max-width 200ms ease',
         }}
       >
         {loadingConfig ? (
@@ -1165,7 +1166,7 @@ export default function PPDBPage() {
                 <div
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 270px), 1fr))',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))',
                     gap: '14px',
                   }}
                 >
@@ -1262,8 +1263,8 @@ export default function PPDBPage() {
                 <div
                   style={{
                     display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))',
-                    gap: '12px',
+                    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))',
+                    gap: '14px',
                   }}
                 >
                   {(Array.isArray(config?.ppdbWaves) && config.ppdbWaves.length > 0
@@ -1340,71 +1341,95 @@ export default function PPDBPage() {
               </div>
 
               {/* 2. Kelengkapan Berkas Verifikasi & Daftar Ulang */}
-              <div
-                style={{
-                  border: '1px solid #E2E8F0',
-                  borderRadius: '12px',
-                  padding: 'clamp(1rem, 3vw, 1.4rem)',
-                  background: '#F8FAFC',
-                }}
-              >
-                <div style={announcementHeaderAccentStyle}>
-                  <h3 style={announcementSectionHeadingStyle}>
+              <div>
+                <div style={{ ...announcementHeaderAccentStyle, textAlign: 'left' }}>
+                  <h3 style={{ ...announcementSectionHeadingStyle, textAlign: 'left' }}>
                     Syarat <span style={{ color: '#1D4ED8' }}>Berkas Fisik</span>
                   </h3>
-                  <p style={announcementSectionSubtitleStyle}>
-                    Tanpa upload saat daftar online—bawa berkas berikut saat verifikasi ke sekolah:
+                  <p style={{ ...announcementSectionSubtitleStyle, textAlign: 'left' }}>
+                    Tanpa upload saat daftar online — bawa berkas berikut saat verifikasi ke sekolah:
                   </p>
                 </div>
 
-                <ol
+                <div
+                  style={{
+                    border: '1px solid #E2E8F0',
+                    borderRadius: '12px',
+                    padding: 'clamp(1rem, 3vw, 1.4rem)',
+                    background: '#F8FAFC',
+                    textAlign: 'left',
+                  }}
+                >
+                  <ol
                   style={{
                     listStyle: 'none',
                     margin: 0,
                     padding: 0,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: '10px',
+                    background: '#FFFFFF',
+                    border: '1px solid #E2E8F0',
+                    borderRadius: '10px',
+                    overflow: 'hidden',
+                    textAlign: 'left',
                   }}
                 >
-                  {buildPpdbChecklistRows(config?.ppdbRequirements).map((item, idx) => (
+                  {buildPpdbChecklistRows(config?.ppdbRequirements).map((item, idx, arr) => (
                     <li
                       key={item.key}
                       style={{
                         display: 'flex',
-                        alignItems: 'flex-start',
-                        gap: '10px',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '12px',
+                        padding: '11px 14px',
+                        borderBottom: idx === arr.length - 1 ? 'none' : '1px solid #F1F5F9',
                         fontSize: '0.9rem',
                         color: '#1E293B',
-                        lineHeight: 1.5,
+                        lineHeight: 1.45,
+                        textAlign: 'left',
                       }}
                     >
-                      <span
+                      <div
                         style={{
-                          width: '22px',
-                          height: '22px',
-                          borderRadius: '6px',
-                          background: item.optional ? '#F1F5F9' : '#DBEAFE',
-                          color: item.optional ? '#475569' : '#1D4ED8',
-                          fontWeight: 800,
-                          fontSize: '0.76rem',
-                          display: 'inline-flex',
+                          display: 'flex',
                           alignItems: 'center',
-                          justifyContent: 'center',
-                          flexShrink: 0,
-                          marginTop: '1px',
-                          fontVariantNumeric: 'tabular-nums',
+                          gap: '12px',
+                          minWidth: 0,
+                          textAlign: 'left',
                         }}
                       >
-                        {idx + 1}
-                      </span>
-                      <span>
-                        {item.label}
-                        {item.optional && !item.label.toLowerCase().includes('opsional') && (
-                          <span style={{ marginLeft: '6px', fontSize: '0.78rem', color: '#64748B', fontWeight: 600 }}>
-                            (Opsional)
-                          </span>
-                        )}
+                        <span
+                          style={{
+                            width: '24px',
+                            height: '24px',
+                            borderRadius: '6px',
+                            background: item.optional ? '#F1F5F9' : '#EFF6FF',
+                            color: item.optional ? '#64748B' : '#1D4ED8',
+                            border: item.optional ? '1px solid #E2E8F0' : '1px solid #DBEAFE',
+                            fontWeight: 700,
+                            fontSize: '0.78rem',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                            fontVariantNumeric: 'tabular-nums',
+                          }}
+                        >
+                          {idx + 1}
+                        </span>
+                        <span style={{ textAlign: 'left', fontWeight: 500, color: '#0F172A' }}>
+                          {item.label}
+                        </span>
+                      </div>
+                      <span
+                        style={{
+                          flexShrink: 0,
+                          fontSize: '0.76rem',
+                          fontWeight: 700,
+                          color: item.optional ? '#64748B' : '#0F254A',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {item.optional ? 'Opsional' : 'Wajib'}
                       </span>
                     </li>
                   ))}
@@ -1419,33 +1444,36 @@ export default function PPDBPage() {
                       fontSize: '0.84rem',
                       color: '#334155',
                       lineHeight: 1.55,
+                      textAlign: 'left',
                     }}
                   >
                     <strong style={{ color: '#0F254A' }}>Alur Verifikasi: </strong>
                     {config.ppdbVerificationNote}
                   </div>
                 )}
+                </div>
               </div>
 
               {/* 3. Dua Pilihan Mudah Bukti Pendaftaran (Agar Siswa Tidak Takut Berkas Kurang) */}
-              <div
-                style={{
-                  border: '1px solid #BFDBFE',
-                  borderRadius: '14px',
-                  padding: 'clamp(1rem, 3vw, 1.4rem)',
-                  background: '#F8FAFF',
-                }}
-              >
-                <div style={announcementHeaderAccentStyle}>
-                  <h3 style={announcementSectionHeadingStyle}>
+              <div>
+                <div style={{ ...announcementHeaderAccentStyle, textAlign: 'left' }}>
+                  <h3 style={{ ...announcementSectionHeadingStyle, textAlign: 'left' }}>
                     Cetak <span style={{ color: '#1D4ED8' }}>Bukti Pendaftaran</span>
                   </h3>
-                  <p style={announcementSectionSubtitleStyle}>
+                  <p style={{ ...announcementSectionSubtitleStyle, textAlign: 'left' }}>
                     Belum punya printer atau berkas kurang? Pilih cara termudah:
                   </p>
                 </div>
 
                 <div
+                  style={{
+                    border: '1px solid #BFDBFE',
+                    borderRadius: '14px',
+                    padding: 'clamp(1rem, 3vw, 1.4rem)',
+                    background: '#F8FAFF',
+                  }}
+                >
+                  <div
                   style={{
                     display: 'grid',
                     gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))',
@@ -1515,6 +1543,7 @@ export default function PPDBPage() {
                       Datang langsung ke Sekretariat SMK Muhammadiyah 04 Bangsri dan sebutkan nama. Panitia siap mencetakkan gratis dan membantu berkasmu.
                     </p>
                   </div>
+                </div>
                 </div>
               </div>
 

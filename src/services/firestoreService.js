@@ -56,7 +56,7 @@ export const DEFAULT_PPDB_CONFIG = {
   ppdbServiceHours:
     'Senin – Sabtu, 07.30 – 14.00 WIB • Sekretariat SPMB SMK Muhammadiyah 04 Bangsri',
   ppdbVerificationNote:
-    'Bukti pendaftaran bisa dicetak sendiri (mandiri) dari file PDF, atau cukup datang langsung ke Sekretariat SMK Muhammadiyah 04 Bangsri untuk dicetakkan secara offline oleh Panitia (gratis). Tidak perlu takut jika ada berkas yang belum lengkap, Panitia siap membantu.',
+    'Bukti pendaftaran bisa dicetak mandiri dari file PDF atau dicetakkan gratis di Sekretariat SMK Muhammadiyah 04 Bangsri. Penyerahan berkas dan verifikasi dapat dilakukan di hari yang sama—setelah data diterima, admin dapat langsung melakukan verifikasi.',
   ppdbWaves: [
     {
       id: 'wave-1',
