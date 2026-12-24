@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import {
+  buildPpdbChecklistRows,
   buildVerifierExportRows,
   computeCompleteness,
   computePaymentSummary,
@@ -56,6 +57,28 @@ test('computeCompleteness tracks missing physical docs and identity flags accura
   assert.equal(full.status, 'lengkap');
   assert.equal(full.missingItems.length, 0);
   assert.ok(!initial.missingItems.includes('KIP'));
+});
+
+test('buildPpdbChecklistRows splits legacy merged KK+Akta and appends missing KTP Ortu & optional KIP', () => {
+  const legacy = [
+    'Fotokopi Ijazah / Surat Keterangan Lulus (SKL) SMP/MTs (2 lembar)',
+    'Fotokopi Kartu Keluarga (KK) dan Akta Kelahiran (masing-masing 2 lembar)',
+    'Pas foto berwarna ukuran 3x4 terbaru (4 lembar)',
+    'Membawa bukti pendaftaran ini (cetak/PDF) atau menyebutkan Nomor Pendaftaran di loket',
+    'Map snelhecter warna biru',
+  ];
+  const rows = buildPpdbChecklistRows(legacy);
+  const keys = rows.map((r) => r.key);
+  assert.ok(keys.includes('ijazahSkl'));
+  assert.ok(keys.includes('kk'));
+  assert.ok(keys.includes('akte'));
+  assert.ok(keys.includes('ktpOrtu'));
+  assert.ok(keys.includes('pasFoto'));
+  assert.ok(keys.includes('formulirFisik'));
+  assert.ok(keys.includes('kip'));
+  assert.ok(rows.some((r) => r.label.includes('Map snelhecter')));
+  assert.equal(rows.find((r) => r.key === 'kip').optional, true);
+  assert.equal(rows.find((r) => r.key === 'ktpOrtu').optional, false);
 });
 
 test('computePaymentSummary calculates belum_bayar, cicilan, lunas, and remaining amount', () => {

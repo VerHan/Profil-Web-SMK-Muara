@@ -14,6 +14,7 @@ import {
   downloadPpdbPacketPdf,
 } from '../../utils/ppdbPacketPdf';
 import PpdbDocumentSheet from '../../components/shared/PpdbDocumentSheet';
+import { buildPpdbChecklistRows } from '../../utils/verifierLogic';
 import PpdbTutorialModal, {
   getConfiguredTutorialLinks,
   PlayCircleIcon,
@@ -1366,9 +1367,9 @@ export default function PPDBPage() {
                     gap: '10px',
                   }}
                 >
-                  {(config?.ppdbRequirements || []).map((req, idx) => (
+                  {buildPpdbChecklistRows(config?.ppdbRequirements).map((item, idx) => (
                     <li
-                      key={idx}
+                      key={item.key}
                       style={{
                         display: 'flex',
                         alignItems: 'flex-start',
@@ -1383,8 +1384,8 @@ export default function PPDBPage() {
                           width: '22px',
                           height: '22px',
                           borderRadius: '6px',
-                          background: '#DBEAFE',
-                          color: '#1D4ED8',
+                          background: item.optional ? '#F1F5F9' : '#DBEAFE',
+                          color: item.optional ? '#475569' : '#1D4ED8',
                           fontWeight: 800,
                           fontSize: '0.76rem',
                           display: 'inline-flex',
@@ -1397,7 +1398,14 @@ export default function PPDBPage() {
                       >
                         {idx + 1}
                       </span>
-                      <span>{req}</span>
+                      <span>
+                        {item.label}
+                        {item.optional && !item.label.toLowerCase().includes('opsional') && (
+                          <span style={{ marginLeft: '6px', fontSize: '0.78rem', color: '#64748B', fontWeight: 600 }}>
+                            (Opsional)
+                          </span>
+                        )}
+                      </span>
                     </li>
                   ))}
                 </ol>

@@ -12,6 +12,7 @@ import {
   formatRupiah,
   generatePpdbQrDataUrl,
 } from '../../utils/ppdbPacketPdf';
+import { buildPpdbChecklistRows } from '../../utils/verifierLogic';
 
 const SCHOOL_LOGO_SRC = '/assets/aistudio/Cara_Presentasi_cd09584d.png';
 
@@ -40,7 +41,20 @@ export default function PpdbDocumentSheet({
   const feeItems = Array.isArray(feeBreakdown?.items) ? feeBreakdown.items : [];
   const totalAmount =
     feeBreakdown?.totalAmount ?? feeItems.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-  const requirements = Array.isArray(ppdbMeta?.ppdbRequirements) ? ppdbMeta.ppdbRequirements : [];
+  const checklistRows = buildPpdbChecklistRows(ppdbMeta?.ppdbRequirements);
+
+  const sectionTitleStyle = {
+    margin: '0 0 10px',
+    padding: '7px 12px',
+    borderRadius: '6px',
+    background: '#F1F5F9',
+    borderLeft: '3.5px solid #0F254A',
+    fontSize: '0.86rem',
+    fontWeight: 800,
+    color: '#0F254A',
+    letterSpacing: '0.02em',
+    textTransform: 'uppercase',
+  };
 
   return (
     <div
@@ -143,20 +157,21 @@ export default function PpdbDocumentSheet({
         </h3>
       </div>
 
-      {/* Bagian 1: Identitas Pendaftaran & QR Code */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: '20px',
-          alignItems: 'center',
-          background: '#F8FAFC',
-          border: '1px solid #DBEAFE',
-          borderRadius: '12px',
-          padding: '18px',
-          marginBottom: '22px',
-        }}
-      >
+      {/* Bagian I: Identitas Pendaftaran & QR Code */}
+      <div style={{ marginBottom: '20px' }}>
+        <h4 style={sectionTitleStyle}>I. Identitas &amp; Bukti Pendaftaran</h4>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+            gap: '20px',
+            alignItems: 'center',
+            background: '#F8FAFC',
+            border: '1px solid #DBEAFE',
+            borderRadius: '10px',
+            padding: '16px',
+          }}
+        >
         <div>
           <div
             style={{
@@ -288,66 +303,152 @@ export default function PpdbDocumentSheet({
               : 'QR Verifikasi Pendaftaran PPDB'}
           </div>
         </div>
+        </div>
       </div>
 
-      {/* Bagian 2: Surat Keterangan Penerimaan & Syarat Daftar Ulang */}
-      <div style={{ marginBottom: '22px' }}>
-        <h4
+      {/* Bagian II: Surat Keterangan Penerimaan */}
+      <div style={{ marginBottom: '20px' }}>
+        <h4 style={sectionTitleStyle}>II. Surat Keterangan Penerimaan</h4>
+        <p
           style={{
-            margin: '0 0 8px',
-            fontSize: '0.9rem',
-            fontWeight: 800,
-            color: '#0F254A',
-            letterSpacing: '0.01em',
+            margin: 0,
+            padding: '12px 14px',
+            border: '1px solid #E2E8F0',
+            borderRadius: '8px',
+            background: '#FFFFFF',
+            fontSize: '0.85rem',
+            lineHeight: 1.65,
+            color: '#334155',
           }}
         >
-          A. Surat Keterangan Penerimaan & Syarat Daftar Ulang
-        </h4>
-        <p style={{ margin: '0 0 12px', fontSize: '0.86rem', lineHeight: 1.65, color: '#334155' }}>
           Berdasarkan data pendaftaran yang telah masuk ke sistem kami, calon peserta didik atas nama{' '}
           <strong>{record.name}</strong> ({record.regNumber}) asal sekolah{' '}
           <strong>{record.schoolOrigin}</strong> —{' '}
           {ppdbMeta?.ppdbAcceptanceNote ||
-            'dinyatakan telah terdaftar sebagai Calon Peserta Didik Baru SMK Muhammadiyah 04 Bangsri.'}
+            'dinyatakan telah terdaftar sebagai Calon Peserta Didik Baru SMK Muhammadiyah 04 Bangsri. Harap segera melakukan daftar ulang ke Sekretariat PPDB Sekolah dengan membawa kelengkapan berkas pada tabel di bawah ini.'}
         </p>
-
-        {requirements.length > 0 && (
-          <div
-            style={{
-              borderLeft: '3px solid #1D4ED8',
-              paddingLeft: '14px',
-              fontSize: '0.84rem',
-              color: '#334155',
-            }}
-          >
-            <div style={{ fontWeight: 700, color: '#0F172A', marginBottom: '6px' }}>
-              Kelengkapan berkas yang dibawa saat daftar ulang ke sekolah:
-            </div>
-            <ol style={{ margin: 0, paddingLeft: '18px', display: 'grid', gap: '4px', lineHeight: 1.55 }}>
-              {requirements.map((item, idx) => (
-                <li key={idx}>{item}</li>
-              ))}
-            </ol>
-          </div>
-        )}
       </div>
 
-      {/* Bagian 3: Rincian Pembiayaan Jurusan */}
-      <div>
-        <h4
+      {/* Bagian III: Checklist Kelengkapan Berkas (Tabel Admin) */}
+      <div style={{ marginBottom: '20px' }}>
+        <h4 style={sectionTitleStyle}>III. Checklist Kelengkapan Berkas (Verifikasi Loket)</h4>
+        <p style={{ margin: '0 0 8px', fontSize: '0.79rem', color: '#475569' }}>
+          Bawa berkas fisik berikut saat verifikasi ke sekolah. Kolom centang diisi oleh panitia/admin saat berkas diterima:
+        </p>
+        <div style={{ overflowX: 'auto', border: '1px solid #CBD5E1', borderRadius: '8px' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
+            <thead>
+              <tr style={{ background: '#EFF6FF', borderBottom: '1px solid #BFDBFE', textAlign: 'left' }}>
+                <th style={{ padding: '8px 8px', color: '#1E40AF', fontWeight: 700, width: '36px', textAlign: 'center', borderRight: '1px solid #DBEAFE' }}>
+                  No
+                </th>
+                <th style={{ padding: '8px 10px', color: '#1E40AF', fontWeight: 700, borderRight: '1px solid #DBEAFE' }}>
+                  Berkas Persyaratan
+                </th>
+                <th style={{ padding: '8px 8px', color: '#1E40AF', fontWeight: 700, width: '74px', textAlign: 'center', borderRight: '1px solid #DBEAFE' }}>
+                  Sifat
+                </th>
+                <th style={{ padding: '8px 8px', color: '#1E40AF', fontWeight: 700, width: '72px', textAlign: 'center', borderRight: '1px solid #DBEAFE' }}>
+                  Cek Ada
+                </th>
+                <th style={{ padding: '8px 10px', color: '#1E40AF', fontWeight: 700, width: '150px' }}>
+                  Keterangan / Paraf
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {checklistRows.map((item, idx) => (
+                <tr
+                  key={item.key}
+                  style={{
+                    borderBottom: idx === checklistRows.length - 1 ? 'none' : '1px solid #E2E8F0',
+                    background: idx % 2 === 1 ? '#F8FAFC' : '#FFFFFF',
+                  }}
+                >
+                  <td
+                    style={{
+                      padding: '8px 8px',
+                      textAlign: 'center',
+                      color: '#64748B',
+                      fontVariantNumeric: 'tabular-nums',
+                      borderRight: '1px solid #E2E8F0',
+                    }}
+                  >
+                    {idx + 1}
+                  </td>
+                  <td
+                    style={{
+                      padding: '8px 10px',
+                      color: '#0F172A',
+                      fontWeight: 500,
+                      lineHeight: 1.4,
+                      borderRight: '1px solid #E2E8F0',
+                    }}
+                  >
+                    {item.label}
+                  </td>
+                  <td
+                    style={{
+                      padding: '8px 6px',
+                      textAlign: 'center',
+                      fontSize: '0.76rem',
+                      fontWeight: 700,
+                      color: item.optional ? '#64748B' : '#0F254A',
+                      borderRight: '1px solid #E2E8F0',
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {item.optional ? 'Opsional' : 'Wajib'}
+                  </td>
+                  <td
+                    style={{
+                      padding: '8px 6px',
+                      textAlign: 'center',
+                      borderRight: '1px solid #E2E8F0',
+                    }}
+                  >
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        display: 'inline-block',
+                        width: '16px',
+                        height: '16px',
+                        border: '1.6px solid #334155',
+                        borderRadius: '3px',
+                        background: '#FFFFFF',
+                        verticalAlign: 'middle',
+                      }}
+                    />
+                  </td>
+                  <td style={{ padding: '8px 10px', color: '#94A3B8', fontSize: '0.74rem' }} />
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div
           style={{
-            margin: '0 0 10px',
-            fontSize: '0.9rem',
-            fontWeight: 800,
-            color: '#0F254A',
-            letterSpacing: '0.01em',
+            marginTop: '7px',
+            fontSize: '0.76rem',
+            color: '#475569',
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: '16px',
           }}
         >
-          B. Rincian Pembiayaan Program Keahlian ({feeBreakdown?.majorCode || record.majorChoice}
+          <span>Tanggal Verifikasi: ____ / ____ / 20____</span>
+          <span>Nama / Paraf Petugas: ________________________</span>
+        </div>
+      </div>
+
+      {/* Bagian IV: Rincian Pembiayaan Jurusan */}
+      <div>
+        <h4 style={sectionTitleStyle}>
+          IV. Rincian Pembiayaan Program Keahlian ({feeBreakdown?.majorCode || record.majorChoice}
           {feeBreakdown?.majorName ? ` — ${feeBreakdown.majorName}` : ''})
         </h4>
 
-        <div style={{ overflowX: 'auto', border: '1px solid #E2E8F0', borderRadius: '10px' }}>
+        <div style={{ overflowX: 'auto', border: '1px solid #E2E8F0', borderRadius: '8px' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem' }}>
             <thead>
               <tr style={{ background: '#EFF6FF', borderBottom: '1px solid #DBEAFE', textAlign: 'left' }}>

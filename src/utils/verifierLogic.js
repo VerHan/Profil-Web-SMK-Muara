@@ -29,6 +29,122 @@ export const DEFAULT_CHECKLIST = {
   kip: 'belum',
 };
 
+const PPDB_REQUIREMENT_DEFS = [
+  {
+    key: 'ijazahSkl',
+    text: 'Fotokopi Ijazah / Surat Keterangan Lulus (SKL) SMP/MTs (2 lembar)',
+    optional: false,
+    match: (low) => low.includes('ijazah') || low.includes('skl') || low.includes('keterangan lulus'),
+  },
+  {
+    key: 'kk',
+    text: 'Fotokopi Kartu Keluarga (KK) (2 lembar)',
+    optional: false,
+    match: (low) => /\bkk\b/.test(low) || low.includes('kartu keluarga'),
+  },
+  {
+    key: 'akte',
+    text: 'Fotokopi Akta Kelahiran (2 lembar)',
+    optional: false,
+    match: (low) => low.includes('akta') || low.includes('akte'),
+  },
+  {
+    key: 'ktpOrtu',
+    text: 'Fotokopi KTP Orang Tua / Wali (2 lembar)',
+    optional: false,
+    match: (low) => /\bktp\b/.test(low),
+  },
+  {
+    key: 'pasFoto',
+    text: 'Pas foto berwarna ukuran 3×4 terbaru (4 lembar)',
+    optional: false,
+    match: (low) => low.includes('pas foto') || low.includes('3x4') || low.includes('3×4'),
+  },
+  {
+    key: 'formulirFisik',
+    text: 'Bukti pendaftaran ini (cetak/PDF) atau Formulir Fisik',
+    optional: false,
+    match: (low) => low.includes('bukti pendaftaran') || low.includes('formulir'),
+  },
+  {
+    key: 'kip',
+    text: 'Fotokopi Kartu / Buku KIP (Opsional — bila punya)',
+    optional: true,
+    match: (low) => /\bkip\b/.test(low),
+  },
+];
+
+export const CANONICAL_PPDB_REQUIREMENTS = PPDB_REQUIREMENT_DEFS.map((item) => item.text);
+
+/**
+ * Normalizes Firestore config/ppdb requirements so student receipts, PDFs,
+ * and public announcements always match the backend Verifikasi PPDB checklist.
+ * Splits legacy merged KK+Akta lines into individual checkbox rows and appends
+ * any missing backend requirement (e.g. KTP Ortu or optional KIP).
+ */
+export function buildPpdbChecklistRows(rawRequirements) {
+  const input = Array.isArray(rawRequirements)
+    ? rawRequirements.map((line) => String(line ?? '').trim()).filter(Boolean)
+    : [];
+
+  const rows = [];
+  const coveredKeys = new Set();
+
+  for (const line of input) {
+    const low = line.toLowerCase();
+    const matchedDefs = PPDB_REQUIREMENT_DEFS.filter((def) => def.match(low));
+
+    // Legacy default merged KK and Akta on a single line -> split into separate checkboxes
+    if (matchedDefs.length > 1) {
+      for (const def of matchedDefs) {
+        if (!coveredKeys.has(def.key)) {
+          coveredKeys.add(def.key);
+          rows.push({
+            key: def.key,
+            label: def.text,
+            optional: def.optional,
+          });
+        }
+      }
+      continue;
+    }
+
+    if (matchedDefs.length === 1) {
+      const def = matchedDefs[0];
+      if (!coveredKeys.has(def.key)) {
+        coveredKeys.add(def.key);
+        const isOptional = def.optional || low.includes('opsional') || low.includes('bila punya');
+        rows.push({
+          key: def.key,
+          label: line,
+          optional: isOptional,
+        });
+      }
+      continue;
+    }
+
+    // Preserve extra custom school requirements added by admin
+    rows.push({
+      key: `custom-${rows.length + 1}`,
+      label: line,
+      optional: low.includes('opsional') || low.includes('bila punya'),
+    });
+  }
+
+  for (const def of PPDB_REQUIREMENT_DEFS) {
+    if (!coveredKeys.has(def.key)) {
+      coveredKeys.add(def.key);
+      rows.push({
+        key: def.key,
+        label: def.text,
+        optional: def.optional,
+      });
+    }
+  }
+
+  return rows.slice(0, 12);
+}
+
 export function createEmptyChecklist() {
   return { ...DEFAULT_CHECKLIST };
 }

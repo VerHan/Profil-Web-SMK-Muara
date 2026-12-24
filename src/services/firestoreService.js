@@ -27,6 +27,7 @@ import {
   handleFirestoreError,
   OperationType,
 } from './firebase';
+import { CANONICAL_PPDB_REQUIREMENTS } from '../utils/verifierLogic';
 
 export const ALLOWED_PPDB_MAJORS = ['TKR', 'TSM', 'TITL', 'DKV'];
 export const ALLOWED_PPDB_TRACKS = ['Reguler', 'Prestasi'];
@@ -83,12 +84,7 @@ export const DEFAULT_PPDB_CONFIG = {
     'Pendaftaran Peserta Didik Baru (PPDB) sementara sedang ditutup oleh Panitia. Silakan hubungi sekretariat sekolah untuk informasi gelombang berikutnya.',
   ppdbAcceptanceNote:
     'Dinyatakan telah terdaftar sebagai Calon Peserta Didik Baru SMK Muhammadiyah 04 Bangsri. Harap segera melakukan daftar ulang ke Sekretariat PPDB Sekolah dengan membawa kelengkapan berkas di bawah ini.',
-  ppdbRequirements: [
-    'Fotokopi Ijazah / Surat Keterangan Lulus (SKL) SMP/MTs (2 lembar)',
-    'Fotokopi Kartu Keluarga (KK) dan Akta Kelahiran (masing-masing 2 lembar)',
-    'Pas foto berwarna ukuran 3x4 terbaru (4 lembar)',
-    'Membawa bukti pendaftaran ini (cetak/PDF) atau menyebutkan Nomor Pendaftaran di loket',
-  ],
+  ppdbRequirements: [...CANONICAL_PPDB_REQUIREMENTS],
   ppdbFeesByMajor: {
     TKR: {
       majorCode: 'TKR',

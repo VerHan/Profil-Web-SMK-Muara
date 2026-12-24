@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { getPPDBConfig, savePPDBConfig } from '../../services/api';
 import { formatRupiah } from '../../utils/ppdbPacketPdf';
+import { CANONICAL_PPDB_REQUIREMENTS } from '../../utils/verifierLogic';
 import Card from '../ui/Card';
 import Button from '../ui/Button';
 
@@ -203,6 +204,17 @@ export default function PpdbFeeSettingsPanel({ onToast }) {
       ...prev,
       ppdbRequirements: prev.ppdbRequirements.filter((_, i) => i !== idx),
     }));
+  };
+
+  const syncRequirementsWithBackend = () => {
+    setDraft((prev) => ({
+      ...prev,
+      ppdbRequirements: [...CANONICAL_PPDB_REQUIREMENTS],
+    }));
+    setLocalFeedback({
+      type: 'success',
+      text: 'Daftar berkas disamakan dengan checklist Verifikasi PPDB. Klik Simpan Pengaturan untuk menerapkan.',
+    });
   };
 
   const handleSave = async () => {
@@ -455,9 +467,38 @@ export default function PpdbFeeSettingsPanel({ onToast }) {
         </div>
 
         {/* Daftar Syarat Berkas Verifikasi & Daftar Ulang */}
-        <div style={sectionHeadingStyle}>3. Kelengkapan Berkas Verifikasi & Daftar Ulang</div>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '8px',
+            marginBottom: '6px',
+          }}
+        >
+          <div style={{ ...sectionHeadingStyle, marginBottom: 0 }}>
+            3. Kelengkapan Berkas Verifikasi & Daftar Ulang
+          </div>
+          <button
+            type="button"
+            onClick={syncRequirementsWithBackend}
+            style={{
+              padding: '6px 12px',
+              borderRadius: '8px',
+              border: '1px solid #BFDBFE',
+              background: '#EFF6FF',
+              color: '#1D4ED8',
+              fontSize: '0.78rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            Samakan dengan Backend Verifikasi
+          </button>
+        </div>
         <p style={{ margin: '0 0 12px', fontSize: '0.8rem', color: '#64748B' }}>
-          Daftar ini otomatis tampil di Pengumuman Sebelum Formulir sekaligus tercetak pada Bukti Pendaftaran PDF siswa.
+          Daftar ini otomatis tampil di Pengumuman Sebelum Formulir sekaligus tercetak sebagai tabel checklist pada Bukti Pendaftaran PDF siswa.
         </p>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '10px' }}>
           {draft.ppdbRequirements.map((req, idx) => (
