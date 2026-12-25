@@ -25,6 +25,7 @@ import {
   SCHOOL_INFO,
 } from '../../config/constants';
 import { compressEditorialPhoto, MAX_EDITORIAL_PHOTOS } from '../../utils/imageCompress';
+import { SAMPLE_BERITA } from '../../data/sampleBerita';
 import Modal from '../ui/Modal';
 import Toast from '../ui/Toast';
 
@@ -153,6 +154,53 @@ export default function PortalEditorialQueuePanel({ initialStatusTab = 'menunggu
         setToast({ message: res.message || 'Artikel berhasil disimpan.', type: 'success' });
       } else {
         setToast({ message: res?.error || 'Gagal menyimpan artikel.', type: 'error' });
+      }
+    },
+  });
+
+  const missingSamples = useMemo(() => {
+    const existingTitles = new Set(allItems.map((i) => String(i.title || '').trim().toLowerCase()));
+    return SAMPLE_BERITA.filter(
+      (sample) => !existingTitles.has(sample.title.trim().toLowerCase())
+    );
+  }, [allItems]);
+
+  const seedSamplesMutation = useMutation({
+    mutationFn: async () => {
+      let savedCount = 0;
+      for (const sample of missingSamples) {
+        const res = await addNews({
+          title: sample.title,
+          excerpt: sample.excerpt,
+          content: sample.content,
+          category: sample.category,
+          visibility: sample.visibility,
+          audience: sample.audience,
+          majorTag: sample.majorTag,
+          status: sample.status,
+          pinned: sample.pinned,
+          author: sample.author,
+          authorRoleLabel: sample.authorRoleLabel,
+          date: sample.date,
+          image: sample.image,
+          gallery: sample.gallery,
+        });
+        if (!res?.success) {
+          return { success: false, error: res?.error || 'Gagal menyimpan contoh berita ke database.' };
+        }
+        savedCount += 1;
+      }
+      return { success: true, savedCount };
+    },
+    onSuccess: (res) => {
+      if (res?.success) {
+        invalidateAllNews();
+        setToast({
+          message: `${res.savedCount} contoh berita berhasil disimpan ke database Firebase.`,
+          type: 'success',
+        });
+      } else {
+        setToast({ message: res?.error || 'Gagal menyimpan contoh berita.', type: 'error' });
       }
     },
   });
@@ -291,23 +339,48 @@ export default function PortalEditorialQueuePanel({ initialStatusTab = 'menunggu
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreate}
-          style={{
-            minHeight: '42px',
-            padding: '0 18px',
-            borderRadius: '10px',
-            background: '#1D4ED8',
-            color: '#FFFFFF',
-            border: 'none',
-            fontSize: '0.86rem',
-            fontWeight: 700,
-            cursor: 'pointer',
-          }}
-        >
-          + Tulis Berita Baru
-        </button>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+          {!isLoading && missingSamples.length > 0 && (
+            <button
+              type="button"
+              disabled={seedSamplesMutation.isPending}
+              onClick={() => seedSamplesMutation.mutate()}
+              style={{
+                minHeight: '42px',
+                padding: '0 16px',
+                borderRadius: '10px',
+                background: '#FFFFFF',
+                color: '#1D4ED8',
+                border: '1px solid #BFDBFE',
+                fontSize: '0.84rem',
+                fontWeight: 700,
+                cursor: seedSamplesMutation.isPending ? 'wait' : 'pointer',
+                opacity: seedSamplesMutation.isPending ? 0.7 : 1,
+              }}
+            >
+              {seedSamplesMutation.isPending
+                ? 'Menyimpan...'
+                : `+ Muat ${missingSamples.length} Contoh ke Database`}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={openCreate}
+            style={{
+              minHeight: '42px',
+              padding: '0 18px',
+              borderRadius: '10px',
+              background: '#1D4ED8',
+              color: '#FFFFFF',
+              border: 'none',
+              fontSize: '0.86rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            + Tulis Berita Baru
+          </button>
+        </div>
       </div>
 
       {/* Status Tabs */}

@@ -26,6 +26,7 @@ import PpdbTutorialModal, {
 } from '../../components/public/PpdbTutorialModal';
 import homeIndustryIllustration from '../../assets/images/home_industry_career_1797250202184.jpg';
 import ppdbFormIllustration from '../../assets/images/ppdb_student_form_1797248494120.jpg';
+import { SAMPLE_BERITA } from '../../data/sampleBerita';
 
 export default function HomePage() {
   const [news, setNews] = useState([]);
@@ -35,7 +36,16 @@ export default function HomePage() {
   const profileSectionRef = useRef(null);
 
   useEffect(() => {
-    getNews().then(data => setNews(data.slice(0, 3)));
+    getNews()
+      .then((data) => {
+        const safePublic = Array.isArray(data)
+          ? data.filter((item) => item && item.visibility !== 'internal')
+          : [];
+        setNews((safePublic.length > 0 ? safePublic : SAMPLE_BERITA).slice(0, 6));
+      })
+      .catch(() => {
+        setNews(SAMPLE_BERITA.slice(0, 6));
+      });
     getPPDBPublicConfig().then(res => {
       if (res?.success && res?.data) {
         setPpdbConfig(res.data);
@@ -203,7 +213,7 @@ export default function HomePage() {
                   <strong style={{ color: '#0F172A' }}>{SCHOOL_INFO.name}</strong> (dikenal sebagai <em>SMK MU4RA</em>) adalah sekolah menengah kejuruan pusat keunggulan di kawasan utara Jepara. Memadukan kurikulum berbasis industri modern dengan penanaman karakter Islami, kami membekali setiap lulusan dengan keterampilan teknis aplikatif siap kerja dan berdaya saing global.
                 </p>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', borderTop: '1px solid #E2E8F0' }}>
                   {[
                     {
                       title: 'Bengkel & Laboratorium Standar Industri',
@@ -221,34 +231,27 @@ export default function HomePage() {
                     <div key={idx} style={{
                       display: 'flex',
                       alignItems: 'flex-start',
-                      gap: '0.75rem',
-                      padding: '0.7rem 0.95rem',
-                      background: 'white',
-                      borderRadius: '12px',
-                      border: '1px solid #E2E8F0',
-                      boxShadow: '0 1px 2px rgba(15, 23, 42, 0.03)',
+                      gap: '0.85rem',
+                      padding: '0.9rem 0.15rem',
+                      borderBottom: '1px solid #E2E8F0',
                     }}>
                       <div style={{
-                        width: '24px',
-                        height: '24px',
-                        borderRadius: '7px',
-                        background: 'rgba(0, 70, 255, 0.08)',
                         color: '#0046FF',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
                         flexShrink: 0,
-                        marginTop: '1px',
+                        marginTop: '3px',
                       }}>
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                           <polyline points="20 6 9 17 4 12" />
                         </svg>
                       </div>
                       <div>
-                        <div style={{ fontWeight: '700', fontSize: '0.88rem', color: '#0F172A', marginBottom: '1px' }}>
+                        <div style={{ fontWeight: '700', fontSize: '0.92rem', color: '#0F172A', marginBottom: '2px' }}>
                           {feat.title}
                         </div>
-                        <div style={{ fontSize: '0.79rem', color: '#64748B', lineHeight: 1.45 }}>
+                        <div style={{ fontSize: '0.83rem', color: '#64748B', lineHeight: 1.5 }}>
                           {feat.desc}
                         </div>
                       </div>
@@ -312,14 +315,12 @@ export default function HomePage() {
               <div style={{
                 background: 'linear-gradient(135deg, #091E42 0%, #0046FF 100%)',
                 color: 'white',
-                borderRadius: '24px',
+                borderRadius: '16px',
                 padding: 'clamp(2.25rem, 5vw, 3.25rem)',
                 height: '100%',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
-                boxShadow: '0 25px 50px -12px rgba(0, 70, 255, 0.28)',
-                border: '1px solid rgba(255, 255, 255, 0.15)',
               }}>
                 <div>
                   <div style={{
@@ -368,15 +369,12 @@ export default function HomePage() {
             {/* Misi Sekolah (Slide Kanan) */}
             <ScrollReveal animation="slide-right" duration={1400} delay={120}>
               <div style={{
-                background: 'white',
-                borderRadius: '24px',
-                padding: 'clamp(2.25rem, 5vw, 3.25rem)',
+                background: 'transparent',
+                padding: 'clamp(1.25rem, 3vw, 2rem) clamp(0.25rem, 2vw, 1.5rem)',
                 height: '100%',
-                boxShadow: '0 20px 45px -10px rgba(15, 23, 42, 0.06)',
-                border: '1px solid #E2E8F0',
                 display: 'flex',
                 flexDirection: 'column',
-                justifyContent: 'space-between',
+                justifyContent: 'center',
               }}>
                 <div>
                   <div style={{
@@ -397,31 +395,31 @@ export default function HomePage() {
                     <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#0046FF' }} />
                     MISI STRATEGIS
                   </div>
-                  <h3 style={{ fontSize: '1.4rem', fontWeight: '800', marginBottom: '1.5rem', color: '#0F172A', letterSpacing: '-0.02em' }}>
+                  <h3 style={{ fontSize: '1.4rem', fontWeight: '800', marginBottom: '1.25rem', color: '#0F172A', letterSpacing: '-0.02em' }}>
                     4 Pilar Langkah Aksi Nyata
                   </h3>
 
-                  <div style={{ display: 'grid', gap: '0.9rem' }}>
+                  <div style={{ borderTop: '1px solid #E2E8F0' }}>
                     {SCHOOL_INFO.misi.map((item, i) => (
-                      <div key={i} style={{ display: 'flex', gap: '1rem', alignItems: 'flex-start' }}>
+                      <div key={i} style={{
+                        display: 'flex',
+                        gap: '1rem',
+                        alignItems: 'flex-start',
+                        padding: '0.95rem 0',
+                        borderBottom: '1px solid #E2E8F0',
+                      }}>
                         <span style={{
-                          width: '30px',
-                          height: '30px',
-                          borderRadius: '8px',
-                          background: '#EFF6FF',
                           color: '#0046FF',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
                           fontWeight: '800',
-                          fontSize: '0.78rem',
+                          fontSize: '0.88rem',
+                          fontVariantNumeric: 'tabular-nums',
                           flexShrink: 0,
-                          border: '1px solid rgba(0, 70, 255, 0.2)',
+                          minWidth: '24px',
                           marginTop: '2px',
                         }}>
                           0{i + 1}
                         </span>
-                        <p style={{ fontSize: '0.88rem', lineHeight: 1.6, color: '#334155', margin: 0, fontWeight: '500' }}>
+                        <p style={{ fontSize: '0.9rem', lineHeight: 1.6, color: '#334155', margin: 0, fontWeight: '500' }}>
                           {item}
                         </p>
                       </div>
@@ -463,13 +461,8 @@ export default function HomePage() {
               </ScrollReveal>
             </div>
 
-            {/* Grid 4 Kartu Statistik — Clean, High-Contrast Cards */}
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))',
-              gap: '1.25rem',
-              alignItems: 'stretch',
-            }}>
+            {/* Grid 4 Kartu Statistik Individual */}
+            <div className="stats-cards-grid">
               {[
                 {
                   stat: '94%',
@@ -525,35 +518,31 @@ export default function HomePage() {
                 <ScrollReveal key={i} animation="slide-up" delay={i * 120} duration={1350}>
                   <div
                     style={{
-                      minHeight: '220px',
+                      minHeight: '198px',
                       height: '100%',
                       background: '#FFFFFF',
-                      borderRadius: '20px',
-                      padding: 'clamp(1.75rem, 3vw, 2.25rem)',
+                      borderRadius: '16px',
                       border: '1px solid #E2E8F0',
-                      boxShadow: '0 4px 14px rgba(15, 23, 42, 0.04)',
+                      boxShadow: '0 6px 18px -12px rgba(15, 37, 74, 0.1)',
+                      padding: 'clamp(1.45rem, 2.6vw, 1.9rem)',
                       display: 'flex',
                       flexDirection: 'column',
                       justifyContent: 'space-between',
-                      transition: 'all 0.35s cubic-bezier(0.16, 1, 0.3, 1)',
+                      transition: 'transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease',
                     }}
                     onMouseEnter={(e) => {
-                      e.currentTarget.style.transform = 'translateY(-4px)';
-                      e.currentTarget.style.borderColor = m.color;
-                      e.currentTarget.style.boxShadow = `0 16px 32px -8px ${m.color}20`;
+                      e.currentTarget.style.transform = 'translateY(-3px)';
+                      e.currentTarget.style.borderColor = '#93C5FD';
+                      e.currentTarget.style.boxShadow = '0 14px 26px -14px rgba(29, 78, 216, 0.16)';
                     }}
                     onMouseLeave={(e) => {
                       e.currentTarget.style.transform = 'translateY(0)';
                       e.currentTarget.style.borderColor = '#E2E8F0';
-                      e.currentTarget.style.boxShadow = '0 4px 14px rgba(15, 23, 42, 0.04)';
+                      e.currentTarget.style.boxShadow = '0 6px 18px -12px rgba(15, 37, 74, 0.1)';
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                       <div style={{
-                        width: '42px',
-                        height: '42px',
-                        borderRadius: '12px',
-                        background: `${m.color}12`,
                         color: m.color,
                         display: 'flex',
                         alignItems: 'center',
@@ -566,32 +555,25 @@ export default function HomePage() {
                         fontWeight: '700',
                         letterSpacing: '0.08em',
                         textTransform: 'uppercase',
-                        padding: '4px 10px',
-                        borderRadius: '999px',
-                        background: `${m.color}10`,
-                        color: m.color,
-                        border: `1px solid ${m.color}25`,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '5px',
+                        color: '#64748B',
                       }}>
-                        <span style={{ width: '5px', height: '5px', borderRadius: '50%', background: m.color }} />
                         Terverifikasi
                       </span>
                     </div>
 
                     <div>
                       <div style={{
-                        fontSize: 'clamp(2.2rem, 3.6vw, 3rem)',
+                        fontSize: 'clamp(2.1rem, 3.4vw, 2.85rem)',
                         fontWeight: '900',
                         color: '#0F172A',
                         lineHeight: 1.1,
                         letterSpacing: '-0.03em',
+                        fontVariantNumeric: 'tabular-nums',
                         margin: '1.25rem 0 0.5rem',
                       }}>
                         {m.stat}
                       </div>
-                      <div style={{ fontWeight: '700', fontSize: '1rem', color: '#0F172A', marginBottom: '4px' }}>
+                      <div style={{ fontWeight: '700', fontSize: '0.98rem', color: '#0F172A', marginBottom: '4px' }}>
                         {m.label}
                       </div>
                       <div style={{ fontSize: '0.82rem', color: '#64748B', lineHeight: 1.5 }}>
@@ -665,14 +647,14 @@ export default function HomePage() {
               </ScrollReveal>
             </div>
 
-            {/* Grid Logo/Badge Mitra DUDI — Clean Corporate Cards */}
+            {/* Grid Logo Mitra DUDI — Flat Hairline Ledger */}
             <ScrollReveal animation="slide-up" delay={120} duration={1400}>
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
-                gap: '1rem',
-                marginTop: 'clamp(2rem, 4vw, 3.25rem)',
-              }}>
+              <div
+                className="dudi-ledger-grid"
+                style={{
+                  marginTop: 'clamp(2rem, 4vw, 3.25rem)',
+                }}
+              >
                 {[
                   {
                     name: 'PT Astra International Tbk',
@@ -762,32 +744,20 @@ export default function HomePage() {
                     style={{
                       display: 'flex',
                       alignItems: 'center',
-                      gap: '12px',
-                      padding: '1rem 1.25rem',
-                      background: '#F8FAFC',
-                      borderRadius: '16px',
-                      border: '1px solid #E2E8F0',
-                      transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+                      gap: '14px',
+                      padding: '1.15rem 1.25rem',
+                      background: '#FFFFFF',
+                      transition: 'background-color 0.2s ease',
                       textAlign: 'left',
                     }}
                     onMouseEnter={(e) => {
-                      e.currentTarget.style.background = '#FFFFFF';
-                      e.currentTarget.style.borderColor = '#0046FF';
-                      e.currentTarget.style.transform = 'translateY(-3px)';
-                      e.currentTarget.style.boxShadow = '0 10px 25px -5px rgba(0, 70, 255, 0.1)';
+                      e.currentTarget.style.background = '#F8FAFC';
                     }}
                     onMouseLeave={(e) => {
-                      e.currentTarget.style.background = '#F8FAFC';
-                      e.currentTarget.style.borderColor = '#E2E8F0';
-                      e.currentTarget.style.transform = 'translateY(0)';
-                      e.currentTarget.style.boxShadow = 'none';
+                      e.currentTarget.style.background = '#FFFFFF';
                     }}
                   >
                     <div style={{
-                      width: '38px',
-                      height: '38px',
-                      borderRadius: '10px',
-                      background: 'rgba(0, 70, 255, 0.08)',
                       color: '#0046FF',
                       display: 'flex',
                       alignItems: 'center',
@@ -797,10 +767,10 @@ export default function HomePage() {
                       {partner.svg}
                     </div>
                     <div>
-                      <div style={{ color: '#0F172A', fontSize: '0.88rem', fontWeight: '700', lineHeight: 1.3, marginBottom: '2px' }}>
+                      <div style={{ color: '#0F172A', fontSize: '0.9rem', fontWeight: '700', lineHeight: 1.3, marginBottom: '2px' }}>
                         {partner.name}
                       </div>
-                      <div style={{ color: '#64748B', fontSize: '0.75rem', fontWeight: '500' }}>
+                      <div style={{ color: '#64748B', fontSize: '0.78rem', fontWeight: '500' }}>
                         {partner.category}
                       </div>
                     </div>
@@ -1025,12 +995,8 @@ export default function HomePage() {
             </ScrollReveal>
           </div>
 
-          {/* Fixed Card Layout Grid with Photography */}
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 290px), 1fr))',
-            gap: '1.25rem',
-          }}>
+          {/* Fixed 3-Column x 2-Row Card Layout Grid with Photography */}
+          <div className="berita-grid-3">
             {news.map((item, idx) => (
               <ScrollReveal key={item.id} animation="slide-up" delay={idx * 120} duration={1100}>
                 <article
@@ -1041,30 +1007,33 @@ export default function HomePage() {
                     flexDirection: 'column',
                     borderRadius: '16px',
                     cursor: 'pointer',
-                    border: '1px solid #E2E8F0',
-                    boxShadow: '0 4px 16px -6px rgba(15, 37, 74, 0.08)',
+                    border: '1px solid #CBD5E1',
+                    borderTop: '4px solid #1D4ED8',
+                    boxShadow: '0 8px 24px -14px rgba(15, 37, 74, 0.1)',
                     overflow: 'hidden',
                     background: '#FFFFFF',
                     transition: 'transform 0.25s ease, border-color 0.2s ease, box-shadow 0.25s ease',
                   }}
                   onMouseEnter={(e) => {
                     e.currentTarget.style.transform = 'translateY(-4px)';
-                    e.currentTarget.style.borderColor = '#1D4ED8';
+                    e.currentTarget.style.borderColor = '#93C5FD';
+                    e.currentTarget.style.borderTopColor = '#1D4ED8';
                     e.currentTarget.style.boxShadow = '0 16px 28px -10px rgba(29, 78, 216, 0.16)';
                     const img = e.currentTarget.querySelector('.home-news-img');
                     if (img) img.style.transform = 'scale(1.04)';
                   }}
                   onMouseLeave={(e) => {
                     e.currentTarget.style.transform = 'translateY(0)';
-                    e.currentTarget.style.borderColor = '#E2E8F0';
-                    e.currentTarget.style.boxShadow = '0 4px 16px -6px rgba(15, 37, 74, 0.08)';
+                    e.currentTarget.style.borderColor = '#CBD5E1';
+                    e.currentTarget.style.borderTopColor = '#1D4ED8';
+                    e.currentTarget.style.boxShadow = '0 8px 24px -14px rgba(15, 37, 74, 0.1)';
                     const img = e.currentTarget.querySelector('.home-news-img');
                     if (img) img.style.transform = 'scale(1.0)';
                   }}
                 >
                   {/* Clean Full-Bleed Photo */}
                   <div style={{
-                    height: '195px',
+                    height: '172px',
                     position: 'relative',
                     overflow: 'hidden',
                     background: '#0F254A',
@@ -1187,11 +1156,12 @@ export default function HomePage() {
           <ScrollReveal animation="slide-up" duration={1350}>
             <div style={{
               background: '#FFFFFF',
-              borderRadius: '20px',
-              padding: 'clamp(1.5rem, 5vw, 3.5rem)',
+              borderRadius: '18px',
+              padding: 'clamp(1.75rem, 5vw, 3.5rem)',
               border: '1px solid #CBD5E1',
               borderTop: '4px solid #1D4ED8',
-              boxShadow: '0 16px 40px -16px rgba(15, 37, 74, 0.1)',
+              boxShadow: '0 10px 28px -14px rgba(15, 37, 74, 0.1)',
+              overflow: 'hidden',
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))',
               gap: 'clamp(1.75rem, 4vw, 3.5rem)',

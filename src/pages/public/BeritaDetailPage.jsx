@@ -11,6 +11,7 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import { getNews, getNewsById } from '../../services/api';
 import { SCHOOL_INFO } from '../../config/constants';
 import { formatDate } from '../../utils/helpers';
+import { findSampleBeritaById, SAMPLE_BERITA } from '../../data/sampleBerita';
 import Button from '../../components/ui/Button';
 
 function estimateReadMinutes(text = '') {
@@ -50,28 +51,61 @@ export default function BeritaDetailPage() {
     setCopied(false);
     setLightboxPhoto(null);
 
-    Promise.all([getNewsById(id), getNews()]).then(([detail, allPublic]) => {
-      if (!active) return;
-      setArticle(detail);
-      if (detail && Array.isArray(allPublic)) {
-        const others = allPublic
-          .filter((n) => n && n.id !== detail.id && n.visibility !== 'internal')
-          .sort((a, b) => {
-            const scoreA =
-              (a.category === detail.category ? 2 : 0) +
-              (a.majorTag && a.majorTag === detail.majorTag && a.majorTag !== 'Umum' ? 1 : 0);
-            const scoreB =
-              (b.category === detail.category ? 2 : 0) +
-              (b.majorTag && b.majorTag === detail.majorTag && b.majorTag !== 'Umum' ? 1 : 0);
-            return scoreB - scoreA;
-          })
-          .slice(0, 3);
-        setRelatedNews(others);
-      } else {
+    const sampleMatch = findSampleBeritaById(id);
+    if (sampleMatch) {
+      setArticle(sampleMatch);
+      getNews()
+        .then((allPublic) => {
+          if (!active) return;
+          const pool =
+            Array.isArray(allPublic) && allPublic.length > 0 ? allPublic : SAMPLE_BERITA;
+          setRelatedNews(
+            pool.filter((n) => n && n.id !== sampleMatch.id && n.visibility !== 'internal').slice(0, 3)
+          );
+          setLoading(false);
+        })
+        .catch(() => {
+          if (!active) return;
+          setRelatedNews(SAMPLE_BERITA.filter((n) => n.id !== sampleMatch.id));
+          setLoading(false);
+        });
+      return () => {
+        active = false;
+      };
+    }
+
+    Promise.all([getNewsById(id), getNews()])
+      .then(([detail, allPublic]) => {
+        if (!active) return;
+        const resolvedDetail = detail || null;
+        const pool =
+          Array.isArray(allPublic) && allPublic.length > 0 ? allPublic : SAMPLE_BERITA;
+        setArticle(resolvedDetail);
+        if (resolvedDetail) {
+          const others = pool
+            .filter((n) => n && n.id !== resolvedDetail.id && n.visibility !== 'internal')
+            .sort((a, b) => {
+              const scoreA =
+                (a.category === resolvedDetail.category ? 2 : 0) +
+                (a.majorTag && a.majorTag === resolvedDetail.majorTag && a.majorTag !== 'Umum' ? 1 : 0);
+              const scoreB =
+                (b.category === resolvedDetail.category ? 2 : 0) +
+                (b.majorTag && b.majorTag === resolvedDetail.majorTag && b.majorTag !== 'Umum' ? 1 : 0);
+              return scoreB - scoreA;
+            })
+            .slice(0, 3);
+          setRelatedNews(others);
+        } else {
+          setRelatedNews([]);
+        }
+        setLoading(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        setArticle(null);
         setRelatedNews([]);
-      }
-      setLoading(false);
-    });
+        setLoading(false);
+      });
 
     return () => {
       active = false;
@@ -533,20 +567,15 @@ export default function BeritaDetailPage() {
           <h2 style={{ margin: '0 0 14px', fontSize: '1.1rem', fontWeight: 800, color: '#0F254A' }}>
             Berita & Kegiatan Terkait
           </h2>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))',
-              gap: '14px',
-            }}
-          >
+          <div className="berita-grid-3">
             {relatedNews.map((rel) => (
               <article
                 key={rel.id}
                 onClick={() => navigate(`/berita/${rel.id}`)}
                 style={{
                   background: '#FFFFFF',
-                  border: '1px solid #E2E8F0',
+                  border: '1px solid #CBD5E1',
+                  borderTop: '4px solid #1D4ED8',
                   borderRadius: '14px',
                   overflow: 'hidden',
                   cursor: 'pointer',

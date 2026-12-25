@@ -21,10 +21,10 @@ import PpdbTutorialModal, {
 } from '../../components/public/PpdbTutorialModal';
 import ppdbFormIllustration from '../../assets/images/ppdb_student_form_1797248494120.jpg';
 import ppdbSuccessIllustration from '../../assets/images/ppdb_student_success_v2_1797248520688.jpg';
-import ppdbFlowIsiFormImg from '../../assets/images/ppdb_flow_isi_form_1797559047781.jpg';
-import ppdbFlowSiapkanBerkasImg from '../../assets/images/ppdb_flow_siapkan_berkas_1797559047931.jpg';
-import ppdbFlowKumpulBerkasImg from '../../assets/images/ppdb_flow_kumpul_berkas_1797559048473.jpg';
-import ppdbFlowDaftarUlangImg from '../../assets/images/ppdb_flow_daftar_ulang_1797559050810.jpg';
+import ppdbFlowIsiFormImg from '../../assets/images/ppdb_flow_isi_form_cutout.png';
+import ppdbFlowSiapkanBerkasImg from '../../assets/images/ppdb_flow_siapkan_berkas_cutout.png';
+import ppdbFlowKumpulBerkasImg from '../../assets/images/ppdb_flow_kumpul_berkas_cutout.png';
+import ppdbFlowDaftarUlangImg from '../../assets/images/ppdb_flow_daftar_ulang_cutout.png';
 
 const PPDB_REGISTRATION_FLOW = [
   {
@@ -1163,88 +1163,29 @@ export default function PPDBPage() {
                   </p>
                 </div>
 
-                <div
-                  style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))',
-                    gap: '14px',
-                  }}
-                >
+                <div className="ppdb-flow-grid">
                   {PPDB_REGISTRATION_FLOW.map((item) => (
-                    <div
-                      key={item.step}
-                      style={{
-                        border: '1px solid #DBEAFE',
-                        borderRadius: '14px',
-                        background: '#FFFFFF',
-                        overflow: 'hidden',
-                        display: 'flex',
-                        flexDirection: 'column',
-                      }}
-                    >
-                      <div
-                        style={{
-                          background: '#FFFFFF',
-                          borderBottom: '1px solid #EFF6FF',
-                          padding: '12px 12px 8px',
-                          display: 'flex',
-                          justifyContent: 'center',
-                          alignItems: 'center',
-                          aspectRatio: '4 / 3',
-                        }}
-                      >
+                    <article key={item.step} className={`ppdb-flow-card ppdb-flow-card--${item.step}`}>
+                      <div className="ppdb-flow-card-head">
+                        <span className="ppdb-flow-step-num">
+                          Langkah {Number(item.step)}
+                        </span>
+                        <h4 className="ppdb-flow-card-title">{item.title}</h4>
+                      </div>
+
+                      <div className="ppdb-flow-card-body">
+                        <p className="ppdb-flow-card-desc">{item.desc}</p>
+                      </div>
+
+                      <div className="ppdb-flow-card-art">
                         <img
                           src={item.image}
                           alt={item.alt}
                           referrerPolicy="no-referrer"
                           loading="lazy"
-                          style={{
-                            width: '100%',
-                            height: '100%',
-                            objectFit: 'contain',
-                            display: 'block',
-                          }}
                         />
                       </div>
-                      <div style={{ padding: '14px 16px', flex: 1, background: '#F8FAFF' }}>
-                        <div
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '6px',
-                            fontSize: '0.72rem',
-                            fontWeight: 800,
-                            letterSpacing: '0.06em',
-                            textTransform: 'uppercase',
-                            color: '#1D4ED8',
-                            marginBottom: '5px',
-                          }}
-                        >
-                          <span style={{ fontFamily: 'var(--font-mono)' }}>Langkah {item.step}</span>
-                        </div>
-                        <div
-                          style={{
-                            fontSize: '0.95rem',
-                            fontWeight: 800,
-                            color: '#0F254A',
-                            lineHeight: 1.35,
-                            marginBottom: '5px',
-                          }}
-                        >
-                          {item.title}
-                        </div>
-                        <p
-                          style={{
-                            margin: 0,
-                            fontSize: '0.83rem',
-                            color: '#475569',
-                            lineHeight: 1.55,
-                          }}
-                        >
-                          {item.desc}
-                        </p>
-                      </div>
-                    </div>
+                    </article>
                   ))}
                 </div>
               </div>

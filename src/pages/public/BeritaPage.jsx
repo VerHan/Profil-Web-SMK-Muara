@@ -10,6 +10,7 @@ import { useNavigate } from 'react-router-dom';
 import { getNews } from '../../services/api';
 import { EDITORIAL_MAJOR_TAGS, EDITORIAL_PUBLIC_CATEGORIES } from '../../config/constants';
 import { formatDate } from '../../utils/helpers';
+import { SAMPLE_BERITA } from '../../data/sampleBerita';
 import ScrollReveal from '../../components/shared/ScrollReveal';
 
 export default function BeritaPage() {
@@ -22,13 +23,18 @@ export default function BeritaPage() {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    getNews().then((data) => {
-      const safePublic = Array.isArray(data)
-        ? data.filter((item) => item && item.visibility !== 'internal')
-        : [];
-      setNews(safePublic);
-      setLoading(false);
-    });
+    getNews()
+      .then((data) => {
+        const safePublic = Array.isArray(data)
+          ? data.filter((item) => item && item.visibility !== 'internal')
+          : [];
+        setNews(safePublic.length > 0 ? safePublic : SAMPLE_BERITA);
+        setLoading(false);
+      })
+      .catch(() => {
+        setNews(SAMPLE_BERITA);
+        setLoading(false);
+      });
   }, []);
 
   const categories = useMemo(() => {
@@ -315,6 +321,7 @@ export default function BeritaPage() {
                 background: '#FFFFFF',
                 borderRadius: '18px',
                 border: '1px solid #CBD5E1',
+                borderTop: '4px solid #1D4ED8',
                 overflow: 'hidden',
                 marginBottom: 'clamp(1.5rem, 3vw, 2.25rem)',
                 display: 'grid',
@@ -324,11 +331,13 @@ export default function BeritaPage() {
                 transition: 'border-color 0.2s ease, transform 0.25s ease',
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = '#1D4ED8';
+                e.currentTarget.style.borderColor = '#93C5FD';
+                e.currentTarget.style.borderTopColor = '#1D4ED8';
                 e.currentTarget.style.transform = 'translateY(-3px)';
               }}
               onMouseLeave={(e) => {
                 e.currentTarget.style.borderColor = '#CBD5E1';
+                e.currentTarget.style.borderTopColor = '#1D4ED8';
                 e.currentTarget.style.transform = 'translateY(0)';
               }}
             >
@@ -433,15 +442,9 @@ export default function BeritaPage() {
           </ScrollReveal>
         )}
 
-        {/* Editorial Cards Grid */}
+        {/* Editorial Cards Grid (3 Kolom Desktop) */}
         {!loading && gridNews.length > 0 && (
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 290px), 1fr))',
-              gap: 'clamp(1rem, 2.5vw, 1.5rem)',
-            }}
-          >
+          <div className="berita-grid-3">
             {gridNews.map((item, idx) => {
               const photoCount = Array.isArray(item.gallery) ? item.gallery.length : item.image ? 1 : 0;
               return (
@@ -454,27 +457,30 @@ export default function BeritaPage() {
                       flexDirection: 'column',
                       borderRadius: '16px',
                       cursor: 'pointer',
-                      border: '1px solid #E2E8F0',
-                      boxShadow: '0 4px 14px -4px rgba(15, 23, 42, 0.06)',
+                      border: '1px solid #CBD5E1',
+                      borderTop: '4px solid #1D4ED8',
+                      boxShadow: '0 8px 24px -14px rgba(15, 37, 74, 0.1)',
                       overflow: 'hidden',
                       background: '#FFFFFF',
                       transition: 'border-color 0.2s ease, transform 0.25s ease, box-shadow 0.25s ease',
                     }}
                     onMouseEnter={(e) => {
                       e.currentTarget.style.transform = 'translateY(-4px)';
-                      e.currentTarget.style.borderColor = '#1D4ED8';
+                      e.currentTarget.style.borderColor = '#93C5FD';
+                      e.currentTarget.style.borderTopColor = '#1D4ED8';
                       e.currentTarget.style.boxShadow = '0 14px 26px -10px rgba(29, 78, 216, 0.16)';
                     }}
                     onMouseLeave={(e) => {
                       e.currentTarget.style.transform = 'translateY(0)';
-                      e.currentTarget.style.borderColor = '#E2E8F0';
-                      e.currentTarget.style.boxShadow = '0 4px 14px -4px rgba(15, 23, 42, 0.06)';
+                      e.currentTarget.style.borderColor = '#CBD5E1';
+                      e.currentTarget.style.borderTopColor = '#1D4ED8';
+                      e.currentTarget.style.boxShadow = '0 8px 24px -14px rgba(15, 37, 74, 0.1)';
                     }}
                   >
                     {/* Clean Full-Bleed Cover Photo */}
                     <div
                       style={{
-                        height: '200px',
+                        height: '176px',
                         position: 'relative',
                         overflow: 'hidden',
                         background: '#0F254A',
