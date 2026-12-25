@@ -1,12 +1,16 @@
 /* ============================================================
    ProgramKeahlianSection.jsx — Showcase 4 Program Keahlian
-   Tema biru institusional terang & bersih (tanpa latar hitam),
-   dengan tab filter interaktif dan sorotan kompetensi yang jelas.
+   Terdiri dari dua bagian kontras:
+   1. Banner Pengantar Biru dengan dekorasi SVG wave & blob
+      serta ilustrasi flat vector 4 kejuruan (berjilbab).
+   2. Empat spread jurusan card-less di atas kanvas putih
+      dengan ritme hampir satu layar penuh di laptop & tablet.
    ============================================================ */
 
 import { useNavigate } from 'react-router-dom';
 import { JURUSAN_LIST } from '../../config/constants';
 import ScrollReveal from '../shared/ScrollReveal';
+import jurusanIndustryProsCutout from '../../assets/images/jurusan_industry_pros_cutout.png';
 
 function stripLeadingEmoji(text = '') {
   return String(text).replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}\uFE0F\s]+/u, '').trim();
@@ -16,285 +20,275 @@ export default function ProgramKeahlianSection({
   titlePrefix = 'Keahlian Presisi untuk',
   titleAccent = 'Masa Depan Industri',
   subtitle = 'Empat bidang kejuruan unggulan dengan kurikulum berbasis industri modern, fasilitas bengkel standar APM, dan sertifikasi kompetensi nasional.',
+  topWaveColor = '#F8FAFC',
 }) {
   const navigate = useNavigate();
 
+  const scrollToJurusan = (id) => {
+    const el = document.getElementById(`jurusan-${id}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  };
+
   return (
     <section
-      style={{
-        background: 'linear-gradient(180deg, #EFF6FF 0%, #F8FAFC 45%, #FFFFFF 100%)',
-        color: '#0F172A',
-        padding: 'clamp(3.25rem, 7.5vw, 7rem) clamp(1rem, 4vw, 1.5rem) clamp(3.5rem, 11vh, 9rem)',
-        borderTop: '1px solid #DBEAFE',
-        borderBottom: '1px solid #DBEAFE',
-      }}
+      className="jurusan-editorial-section"
+      aria-label="Program Keahlian Unggulan"
     >
-      <div style={{ maxWidth: 'var(--max-content-width)', margin: '0 auto' }}>
-        {/* Header Section */}
-        <div className="pub-section-header" style={{ marginBottom: 'clamp(2.25rem, 7vh, 5.5rem)' }}>
-          <ScrollReveal animation="slide-up" duration={900}>
-            <p
-              style={{
-                margin: '0 0 0.65rem',
-                fontSize: '0.8rem',
-                fontWeight: 700,
-                color: '#1D4ED8',
-                letterSpacing: '0.06em',
-                textTransform: 'uppercase',
-              }}
-            >
-              Program Keahlian Unggulan
-            </p>
-            <h2
-              style={{
-                margin: '0 auto 0.85rem',
-                maxWidth: '720px',
-                fontSize: 'clamp(1.5rem, 3.8vw, 2.75rem)',
-                fontWeight: 800,
-                lineHeight: 1.2,
-                letterSpacing: '-0.025em',
-                color: '#0F172A',
-              }}
-            >
-              {titlePrefix} <span style={{ color: '#1D4ED8' }}>{titleAccent}</span>.
-            </h2>
-            <p
-              style={{
-                margin: '0 auto',
-                maxWidth: '640px',
-                fontSize: 'clamp(0.92rem, 1.8vw, 0.98rem)',
-                lineHeight: 1.65,
-                color: '#475569',
-              }}
-            >
-              {subtitle}
-            </p>
-          </ScrollReveal>
+      {/* 1. BANNER PENGANTAR BIRU DENGAN SCULPTED MULTI-LAYER WAVE & ILUSTRASI INDUSTRI */}
+      <div className="jurusan-intro-wave-band">
+        {/* Top wave berlapis: transisi halus dari section sebelumnya ke kanvas biru */}
+        <svg
+          className="jurusan-wave-top"
+          viewBox="0 0 1440 108"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M0,0 L1440,0 L1440,40 C1245,98 1030,86 815,44 C595,0 325,8 0,68 Z"
+            fill="rgba(191, 219, 254, 0.22)"
+          />
+          <path
+            d="M0,0 L1440,0 L1440,26 C1250,74 1035,66 805,30 C570,-8 310,4 0,48 Z"
+            fill="rgba(255, 255, 255, 0.14)"
+          />
+          <path
+            d="M0,0 L1440,0 L1440,18 C1260,54 1040,56 790,26 C540,-4 285,0 0,34 Z"
+            fill={topWaveColor}
+          />
+        </svg>
+
+        {/* Subtle geometric ambient lines, radial sheen & ring */}
+        <div className="jurusan-banner-grid-bg" aria-hidden="true" />
+        <div className="jurusan-banner-glow" aria-hidden="true" />
+        <span className="jurusan-banner-ring-left" aria-hidden="true" />
+
+        <div className="jurusan-intro-inner">
+          {/* Kolom Teks Putih Kontras Tinggi */}
+          <div className="jurusan-intro-copy">
+            <ScrollReveal animation="slide-left" duration={1500} threshold={0.08}>
+              <p className="jurusan-intro-kicker">
+                Program Keahlian Unggulan
+              </p>
+              <h2 className="jurusan-intro-headline">
+                {titlePrefix}{' '}
+                <span className="jurusan-intro-accent">{titleAccent}.</span>
+              </h2>
+              <p className="jurusan-intro-desc">
+                {subtitle}
+              </p>
+
+              {/* Tombol Lompat Cepat Interaktif ke 4 Jurusan */}
+              <div className="jurusan-jump-row" role="navigation" aria-label="Pilih program keahlian">
+                {JURUSAN_LIST.map((jurusan) => (
+                  <button
+                    key={jurusan.id}
+                    type="button"
+                    onClick={() => scrollToJurusan(jurusan.id)}
+                    className="jurusan-jump-btn"
+                  >
+                    {jurusan.shortName}
+                  </button>
+                ))}
+              </div>
+            </ScrollReveal>
+          </div>
+
+          {/* Kolom Ilustrasi Flat Vector Profesional Industri Dewasa */}
+          <div className="jurusan-intro-art">
+            <ScrollReveal animation="slide-right" duration={1650} delay={180} threshold={0.08}>
+              <div className="jurusan-art-stage">
+                <svg
+                  className="jurusan-art-blob"
+                  viewBox="0 0 560 460"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M466,76 C538,136 564,252 518,342 C472,432 346,466 228,444 C110,422 2,340 8,230 C14,120 130,22 250,10 C370,-2 394,16 466,76 Z"
+                    fill="rgba(255, 255, 255, 0.13)"
+                  />
+                  <path
+                    d="M424,118 C482,166 502,256 460,330 C418,404 316,426 220,408 C124,390 48,322 54,236 C60,150 156,74 252,62 C348,50 366,70 424,118 Z"
+                    fill="rgba(147, 197, 253, 0.22)"
+                  />
+                  <circle cx="96" cy="108" r="15" stroke="rgba(191, 219, 254, 0.56)" strokeWidth="2.8" />
+                  <circle cx="492" cy="78" r="8" fill="rgba(147, 197, 253, 0.68)" />
+                </svg>
+
+                <img
+                  src={jurusanIndustryProsCutout}
+                  alt="Ilustrasi tenaga profesional industri dewasa bidang otomotif, teknik sepeda motor, kelistrikan, dan desain komunikasi visual"
+                  className="jurusan-banner-img"
+                />
+              </div>
+            </ScrollReveal>
+          </div>
         </div>
 
-        {/* Highlighted Major Showcase Cards — satu layar fokus untuk satu jurusan */}
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
+        {/* Bottom wave berlapis sutra: mengalir halus ke kanvas putih 4 jurusan */}
+        <svg
+          className="jurusan-wave-bottom"
+          viewBox="0 0 1440 160"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M0,78 C210,14 475,18 765,78 C1030,132 1260,108 1440,36 L1440,160 L0,160 Z"
+            fill="rgba(147, 197, 253, 0.22)"
+          />
+          <path
+            d="M0,98 C240,152 520,126 835,66 C1095,16 1285,36 1440,86 L1440,160 L0,160 Z"
+            fill="rgba(255, 255, 255, 0.24)"
+          />
+          <path
+            d="M0,104 C260,42 525,68 790,104 C1045,138 1265,118 1440,66 L1440,160 L0,160 Z"
+            fill="rgba(255, 255, 255, 0.56)"
+          />
+          <path
+            d="M0,116 C255,64 525,84 805,118 C1060,148 1270,132 1440,86 L1440,160 L0,160 Z"
+            fill="#FFFFFF"
+          />
+        </svg>
+      </div>
+
+      {/* 2. EMPAT SPREAD JURUSAN — Card-less Open Editorial Zig-Zag */}
+      <div className="jurusan-spreads-wrap">
+        <div className="jurusan-spread-list">
           {JURUSAN_LIST.map((jurusan, origIndex) => {
-            const isImageLeft = origIndex % 2 === 1;
+            const isImageLeft = origIndex % 2 === 0;
             const isLast = origIndex === JURUSAN_LIST.length - 1;
             const certText = stripLeadingEmoji(jurusan.certBadge || 'Standar Kompetensi BNSP');
             const employmentText = stripLeadingEmoji(jurusan.employmentRate || '94% Siap Kerja');
 
             return (
-              <div
+              <article
+                id={`jurusan-${jurusan.id}`}
                 key={jurusan.id}
-                className={`jurusan-showcase-row${isLast ? ' is-last' : ''}`}
+                className={`jurusan-spread-row${isImageLeft ? ' is-image-left' : ''}${isLast ? ' is-last' : ''}`}
               >
-                <ScrollReveal animation="slide-up" duration={850} style={{ width: '100%' }}>
-                  <article
-                    className={`jurusan-showcase-card${isImageLeft ? ' is-image-left' : ''}`}
+                {/* Kolom Foto Bersih Tanpa Card Box (dengan halo geometris biru lembut) */}
+                <div className="jurusan-spread-media-col">
+                  <ScrollReveal
+                    animation={isImageLeft ? 'slide-left' : 'slide-right'}
+                    duration={1650}
+                    threshold={0.08}
                   >
-                    {/* Kolom Informasi & Kompetensi */}
-                    <div className="jurusan-info-col">
+                    <div className="jurusan-media-stage">
+                      <span className="jurusan-media-halo" aria-hidden="true" />
+                      <span className="jurusan-media-ring" aria-hidden="true" />
+                      <span className="jurusan-media-dot" aria-hidden="true" />
+
+                      <figure className="jurusan-media-figure">
+                        <img
+                          src={jurusan.image}
+                          alt={`Kegiatan Praktik Siswa ${jurusan.name}`}
+                          referrerPolicy="no-referrer"
+                          loading={origIndex === 0 ? 'eager' : 'lazy'}
+                        />
+                        <figcaption className="jurusan-media-caption">
+                          <span>Fasilitas Praktik · {jurusan.shortName}</span>
+                          <strong>Laboratorium &amp; Bengkel {jurusan.name}</strong>
+                        </figcaption>
+                      </figure>
+                    </div>
+                  </ScrollReveal>
+                </div>
+
+                {/* Kolom Informasi Langsung di Atas Kanvas (Zero Card!) */}
+                <div className="jurusan-spread-info-col">
+                  <ScrollReveal
+                    animation={isImageLeft ? 'slide-right' : 'slide-left'}
+                    duration={1700}
+                    delay={200}
+                    threshold={0.08}
+                  >
                     <div>
-                      {/* Metadata unboxed dengan separator tipis */}
-                      <div
-                        style={{
-                          display: 'flex',
-                          flexWrap: 'wrap',
-                          alignItems: 'center',
-                          gap: '8px',
-                          fontSize: '0.8rem',
-                          fontWeight: 600,
-                          color: '#1D4ED8',
-                          marginBottom: '0.75rem',
-                          fontVariantNumeric: 'tabular-nums',
-                        }}
-                      >
-                        <span>0{origIndex + 1}</span>
-                        <span aria-hidden="true" style={{ color: '#93C5FD' }}>·</span>
+                      <div className="jurusan-spread-meta">
+                        <span className="jurusan-spread-index">0{origIndex + 1}</span>
+                        <span aria-hidden="true" className="jurusan-meta-sep">·</span>
                         <span>{jurusan.badge}</span>
-                        <span aria-hidden="true" style={{ color: '#93C5FD' }}>·</span>
-                        <span style={{ color: '#475569', fontWeight: 500 }}>{certText}</span>
+                        <span aria-hidden="true" className="jurusan-meta-sep">·</span>
+                        <span className="jurusan-spread-cert">{certText}</span>
                       </div>
 
-                      <h3
-                        style={{
-                          margin: '0 0 0.85rem',
-                          fontSize: 'clamp(1.45rem, 2.6vw, 2rem)',
-                          fontWeight: 800,
-                          lineHeight: 1.2,
-                          letterSpacing: '-0.025em',
-                          color: '#0F172A',
-                        }}
-                      >
+                      <h3 className="jurusan-spread-title">
                         {jurusan.name}{' '}
                         <span style={{ color: '#1D4ED8' }}>({jurusan.shortName})</span>
                       </h3>
 
-                      <p
-                        style={{
-                          margin: '0 0 1.5rem',
-                          fontSize: '0.95rem',
-                          lineHeight: 1.7,
-                          color: '#475569',
-                        }}
-                      >
+                      <p className="jurusan-spread-desc">
                         {jurusan.description}
                       </p>
+                    </div>
+                  </ScrollReveal>
 
-                      {/* Fokus Kompetensi */}
-                      <div>
-                        <div
-                          style={{
-                            fontSize: '0.78rem',
-                            fontWeight: 700,
-                            color: '#1E3A8A',
-                            marginBottom: '0.75rem',
-                          }}
-                        >
-                          Fokus Kompetensi Utama
-                        </div>
-                        <div
-                          style={{
-                            display: 'grid',
-                            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))',
-                            gap: '8px',
-                          }}
-                        >
-                          {jurusan.highlights.map((item, idx) => (
-                            <div
-                              key={idx}
-                              style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: '10px',
-                                padding: '10px 12px',
-                                background: '#F8FAFF',
-                                border: '1px solid #DBEAFE',
-                                borderRadius: '10px',
-                                fontSize: '0.84rem',
-                                fontWeight: 600,
-                                color: '#0F172A',
-                                lineHeight: 1.35,
-                              }}
+                  {/* Kompetensi 2×2 Card-less & CTA */}
+                  <ScrollReveal
+                    animation="slide-up"
+                    duration={1450}
+                    delay={380}
+                    threshold={0.08}
+                  >
+                    <div>
+                      <div className="jurusan-spread-sublabel">
+                        Fokus Kompetensi Utama
+                      </div>
+
+                      <ul className="jurusan-spread-highlights">
+                        {jurusan.highlights.map((item, idx) => (
+                          <li key={idx} className="jurusan-highlight-item">
+                            <svg
+                              width="16"
+                              height="16"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="#1D4ED8"
+                              strokeWidth="2.4"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              style={{ flexShrink: 0, marginTop: '2px' }}
+                              aria-hidden="true"
                             >
-                              <svg
-                                width="15"
-                                height="15"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="#1D4ED8"
-                                strokeWidth="2.5"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                style={{ flexShrink: 0 }}
-                                aria-hidden="true"
-                              >
-                                <polyline points="20 6 9 17 4 12" />
-                              </svg>
-                              <span>{item}</span>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
+                              <polyline points="20 6 9 17 4 12" />
+                            </svg>
+                            <span>{item}</span>
+                          </li>
+                        ))}
+                      </ul>
 
-                    {/* Aksi & Rasio Serapan */}
-                    <div
-                      style={{
-                        display: 'flex',
-                        flexWrap: 'wrap',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        gap: '12px',
-                        paddingTop: '1rem',
-                        borderTop: '1px solid #EFF6FF',
-                      }}
-                    >
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/kejuruan/${jurusan.id}`)}
-                        className="hero-cta-primary"
-                        style={{ minHeight: '44px', padding: '0 22px', fontSize: '0.88rem' }}
-                      >
-                        <span>Lihat Detail {jurusan.shortName}</span>
-                        <svg
-                          width="15"
-                          height="15"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2.2"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          aria-hidden="true"
+                      <div className="jurusan-spread-actions">
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/kejuruan/${jurusan.id}`)}
+                          className="hero-cta-primary jurusan-detail-btn"
                         >
-                          <path d="M5 12h14" />
-                          <path d="m12 5 7 7-7 7" />
-                        </svg>
-                      </button>
+                          <span>Lihat Detail {jurusan.shortName}</span>
+                          <svg
+                            width="15"
+                            height="15"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                          >
+                            <path d="M5 12h14" />
+                            <path d="m12 5 7 7-7 7" />
+                          </svg>
+                        </button>
 
-                      <span
-                        style={{
-                          fontSize: '0.82rem',
-                          fontWeight: 600,
-                          color: '#1E40AF',
-                          fontVariantNumeric: 'tabular-nums',
-                        }}
-                      >
-                        {employmentText}
-                      </span>
-                    </div>
-                  </div>
-
-                  {/* Kolom Foto Praktik — Selalu di Atas pada Mobile/Tablet, Zig-Zag pada Desktop */}
-                  <div className="jurusan-media-col">
-                    <img
-                      src={jurusan.image}
-                      alt={`Kegiatan Praktik Siswa ${jurusan.name}`}
-                      referrerPolicy="no-referrer"
-                      style={{
-                        transition: 'transform 500ms cubic-bezier(0.16, 1, 0.3, 1)',
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.transform = 'scale(1.03)';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.transform = 'scale(1)';
-                      }}
-                    />
-
-                    {/* Scrim biru tua terukur di sisi bawah agar teks terbaca jelas tanpa kotak hitam */}
-                    <div
-                      style={{
-                        position: 'absolute',
-                        inset: 'auto 0 0 0',
-                        padding: '3rem 1.5rem 1.35rem',
-                        background:
-                          'linear-gradient(180deg, rgba(15, 37, 74, 0) 0%, rgba(15, 37, 74, 0.86) 100%)',
-                        color: '#FFFFFF',
-                      }}
-                    >
-                      <div
-                        style={{
-                          fontSize: '0.75rem',
-                          fontWeight: 600,
-                          color: '#BFDBFE',
-                          marginBottom: '2px',
-                        }}
-                      >
-                        Fasilitas Praktik · {jurusan.shortName}
-                      </div>
-                      <div
-                        style={{
-                          fontSize: '0.96rem',
-                          fontWeight: 700,
-                          color: '#FFFFFF',
-                        }}
-                      >
-                        Laboratorium & Bengkel {jurusan.name}
+                        <span className="jurusan-spread-employment">
+                          {employmentText}
+                        </span>
                       </div>
                     </div>
-                  </div>
-                </article>
-                </ScrollReveal>
-              </div>
+                  </ScrollReveal>
+                </div>
+              </article>
             );
           })}
         </div>

@@ -127,7 +127,7 @@ export default function BeritaPage() {
             </h1>
             <p
               style={{
-                color: '#475569',
+                color: '#1E293B',
                 fontSize: '0.94rem',
                 margin: 0,
                 maxWidth: '580px',
@@ -411,7 +411,7 @@ export default function BeritaPage() {
                     style={{
                       margin: 0,
                       fontSize: '0.92rem',
-                      color: '#475569',
+                      color: '#1E293B',
                       lineHeight: 1.65,
                     }}
                   >
@@ -431,8 +431,8 @@ export default function BeritaPage() {
                     fontSize: '0.82rem',
                   }}
                 >
-                  <div style={{ color: '#64748B' }}>
-                    <strong style={{ color: '#334155' }}>{featuredPinned.author}</strong>
+                  <div style={{ color: '#475569' }}>
+                    <strong style={{ color: '#1E293B' }}>{featuredPinned.author}</strong>
                     {featuredPinned.authorRoleLabel ? ` · ${featuredPinned.authorRoleLabel}` : ''} · {formatDate(featuredPinned.date)}
                   </div>
                   <span style={{ color: '#1D4ED8', fontWeight: 700 }}>Baca Selengkapnya →</span>
@@ -578,7 +578,7 @@ export default function BeritaPage() {
                         <p
                           style={{
                             fontSize: '0.86rem',
-                            color: '#64748B',
+                            color: '#334155',
                             lineHeight: 1.6,
                             margin: 0,
                             display: '-webkit-box',
@@ -603,8 +603,8 @@ export default function BeritaPage() {
                           fontSize: '0.76rem',
                         }}
                       >
-                        <div style={{ color: '#64748B', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          <strong style={{ color: '#334155' }}>{item.author}</strong> · {formatDate(item.date)}
+                        <div style={{ color: '#475569', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          <strong style={{ color: '#1E293B' }}>{item.author}</strong> · {formatDate(item.date)}
                         </div>
                         <span style={{ color: '#1D4ED8', fontWeight: 700, whiteSpace: 'nowrap' }}>
                           Baca →

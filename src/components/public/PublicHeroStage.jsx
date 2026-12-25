@@ -184,7 +184,7 @@ export default function PublicHeroStage({
               maxWidth: '600px',
               fontSize: 'clamp(0.98rem, 1.8vw, 1.125rem)',
               lineHeight: 1.65,
-              color: '#475569',
+              color: '#1E293B',
               fontWeight: 400,
             }}
           >
@@ -261,7 +261,7 @@ export default function PublicHeroStage({
                 gap: '8px 14px',
                 fontSize: '0.8125rem',
                 fontWeight: 500,
-                color: '#64748B',
+                color: '#334155',
                 fontVariantNumeric: 'tabular-nums',
               }}
             >

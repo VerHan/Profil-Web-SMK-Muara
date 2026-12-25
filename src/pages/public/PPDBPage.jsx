@@ -19,8 +19,8 @@ import PpdbTutorialModal, {
   getConfiguredTutorialLinks,
   PlayCircleIcon,
 } from '../../components/public/PpdbTutorialModal';
-import ppdbFormIllustration from '../../assets/images/ppdb_student_form_1797248494120.jpg';
-import ppdbSuccessIllustration from '../../assets/images/ppdb_student_success_v2_1797248520688.jpg';
+import ppdbFormIllustration from '../../assets/images/ppdb_student_form_cutout.png';
+import ppdbSuccessIllustration from '../../assets/images/ppdb_student_success_cutout.png';
 import ppdbFlowIsiFormImg from '../../assets/images/ppdb_flow_isi_form_cutout.png';
 import ppdbFlowSiapkanBerkasImg from '../../assets/images/ppdb_flow_siapkan_berkas_cutout.png';
 import ppdbFlowKumpulBerkasImg from '../../assets/images/ppdb_flow_kumpul_berkas_cutout.png';
@@ -229,7 +229,7 @@ const stepHeadingStyle = {
 const stepDescStyle = {
   margin: 0,
   fontSize: '0.95rem',
-  color: '#475569',
+  color: '#1E293B',
   lineHeight: 1.65,
 };
 
@@ -251,7 +251,7 @@ const announcementSectionHeadingStyle = {
 const announcementSectionSubtitleStyle = {
   margin: '4px 0 0',
   fontSize: '0.85rem',
-  color: '#475569',
+  color: '#1E293B',
   lineHeight: 1.55,
 };
 
@@ -268,7 +268,7 @@ const fieldLabelStyle = {
 
 const fieldHintStyle = {
   fontSize: '0.8rem',
-  color: '#64748B',
+  color: '#475569',
   marginTop: '6px',
   lineHeight: 1.45,
 };
@@ -778,16 +778,17 @@ export default function PPDBPage() {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'center' }}>
+              <div className="industry-vector-stage is-ppdb-success">
+                <span className="industry-circle-main" aria-hidden="true" />
+                <span className="industry-circle-secondary" aria-hidden="true" />
+                <span className="industry-ring-top-left" aria-hidden="true" />
+                <span className="industry-ring-bottom-right" aria-hidden="true" />
+                <span className="industry-dot-accent" aria-hidden="true" />
+                <span className="industry-dot-soft" aria-hidden="true" />
                 <img
                   src={ppdbSuccessIllustration}
                   alt="Ilustrasi siswa menerima berkas pendaftaran PPDB"
-                  style={{
-                    width: '100%',
-                    maxWidth: '300px',
-                    borderRadius: '12px',
-                    objectFit: 'contain',
-                  }}
+                  className="industry-vector-img"
                 />
               </div>
             </div>
@@ -1038,11 +1039,17 @@ export default function PPDBPage() {
             </p>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'center' }}>
+          <div className="industry-vector-stage is-ppdb-hero">
+            <span className="industry-circle-main" aria-hidden="true" />
+            <span className="industry-circle-secondary" aria-hidden="true" />
+            <span className="industry-ring-top-left" aria-hidden="true" />
+            <span className="industry-ring-bottom-right" aria-hidden="true" />
+            <span className="industry-dot-accent" aria-hidden="true" />
+            <span className="industry-dot-soft" aria-hidden="true" />
             <img
               src={ppdbFormIllustration}
               alt="Ilustrasi siswa mengisi formulir pendaftaran online"
-              className="ppdb-hero-art"
+              className="industry-vector-img"
             />
           </div>
         </div>

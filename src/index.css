@@ -1017,7 +1017,7 @@ h6 {
 }
 
 .section-subtitle {
-  color: #64748B;
+  color: #1E293B;
   max-width: 580px;
   margin: 0 auto;
   font-size: clamp(0.92rem, 1.8vw, 1rem);
@@ -1649,55 +1649,468 @@ h6 {
   text-align: center;
 }
 
-.jurusan-showcase-row {
-  min-height: auto;
-  display: flex;
-  align-items: center;
-  padding-bottom: 2rem;
+/* ============================================================
+   PROGRAM KEAHLIAN — Card-less Editorial Full-Screen Spreads
+   Desktop & Tablet (>= 768px): hampir 1 layar per jurusan
+   dengan zig-zag gambar + teks terbuka di atas kanvas putih.
+   Mobile (< 768px): tinggi secukupnya, gambar selalu di atas.
+   ============================================================ */
+.jurusan-editorial-section {
+  background: #FFFFFF;
+  color: #0F172A;
+  padding: 0;
+  border-bottom: 1px solid #E2E8F0;
+  overflow-x: hidden;
 }
 
-.jurusan-showcase-row.is-last {
-  padding-bottom: 0.5rem;
-}
-
-.jurusan-showcase-card {
+/* Blue Wave Intro Band (separated visually from the white major spreads) */
+.jurusan-intro-wave-band {
+  position: relative;
   width: 100%;
+  background: linear-gradient(128deg, #091B36 0%, #12377E 48%, #1D4ED8 100%);
+  color: #FFFFFF;
+  padding: clamp(5.25rem, 9.5vw, 8.25rem) clamp(1.1rem, 4vw, 2rem) clamp(3.75rem, 7.2vw, 5.5rem);
+  overflow: hidden;
+}
+
+.jurusan-wave-top {
+  position: absolute;
+  top: -1px;
+  left: 0;
+  width: 100%;
+  height: clamp(42px, 6.2vw, 90px);
+  display: block;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.jurusan-wave-bottom {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 100%;
+  height: clamp(62px, 9.5vw, 134px);
+  display: block;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.jurusan-banner-grid-bg {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+  mask-image: radial-gradient(ellipse 70% 68% at 28% 50%, #000 8%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 70% 68% at 28% 50%, #000 8%, transparent 100%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.jurusan-banner-glow {
+  position: absolute;
+  right: 4%;
+  top: 12%;
+  width: clamp(280px, 42vw, 560px);
+  height: clamp(280px, 42vw, 560px);
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(147, 197, 253, 0.24) 0%, rgba(59, 130, 246, 0.08) 42%, transparent 72%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.jurusan-banner-ring-left {
+  display: none;
+  position: absolute;
+  top: 22%;
+  left: -54px;
+  width: 168px;
+  height: 168px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(191, 219, 254, 0.16);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.jurusan-intro-inner {
+  position: relative;
+  z-index: 1;
+  max-width: var(--max-content-width);
+  margin: 0 auto;
   display: grid;
   grid-template-columns: 1fr;
-  align-items: stretch;
+  gap: clamp(2rem, 4.5vw, 4rem);
+  align-items: center;
+}
+
+.jurusan-intro-copy {
+  text-align: left;
+  max-width: 620px;
+}
+
+.jurusan-intro-kicker {
+  margin: 0 0 0.75rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #BFDBFE;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.jurusan-intro-headline {
+  margin: 0 0 1rem;
+  font-size: clamp(1.8rem, 4.2vw, 3.05rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.028em;
+  color: #FFFFFF;
+}
+
+.jurusan-intro-accent {
+  color: #93C5FD;
+}
+
+.jurusan-intro-desc {
+  margin: 0 0 1.65rem;
+  max-width: 560px;
+  font-size: clamp(0.95rem, 1.5vw, 1.06rem);
+  line-height: 1.72;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.jurusan-jump-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.jurusan-jump-btn {
+  padding: 9px 18px;
+  min-height: 40px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
+  font-size: 0.84rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: background-color 220ms ease, border-color 220ms ease, transform 220ms ease, color 220ms ease;
+}
+
+.jurusan-jump-btn:hover {
   background: #FFFFFF;
-  border-radius: 18px;
-  border: 1px solid #DBEAFE;
-  overflow: hidden;
-  box-shadow: 0 10px 30px -12px rgba(29, 78, 216, 0.12);
+  border-color: #FFFFFF;
+  color: #0B1F3A;
+  transform: translateY(-2px);
 }
 
-/* Mobile & Tablet (< 900px): ALL 4 Jurusan show Photo FIRST, Description BELOW */
-.jurusan-media-col {
-  order: 1;
+.jurusan-intro-art {
+  display: flex;
+  justify-content: center;
+}
+
+.jurusan-art-stage {
   position: relative;
-  min-height: 230px;
-  max-height: 320px;
-  background: #EFF6FF;
-  overflow: hidden;
-}
-
-.jurusan-media-col img {
   width: 100%;
-  height: 100%;
-  min-height: 230px;
-  object-fit: cover;
-  display: block;
+  max-width: 440px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-top: 8px;
+  margin-bottom: -28px;
 }
 
-.jurusan-info-col {
-  order: 2;
-  padding: clamp(1.35rem, 4vw, 2.25rem);
+.jurusan-art-blob {
+  position: absolute;
+  inset: -14px -18px 0 -18px;
+  width: calc(100% + 36px);
+  height: calc(100% + 14px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.jurusan-banner-img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: auto;
+  display: block;
+  object-fit: contain;
+  filter: drop-shadow(0 20px 36px rgba(6, 18, 38, 0.34));
+}
+
+.jurusan-spreads-wrap {
+  max-width: var(--max-content-width);
+  margin: 0 auto;
+  padding: clamp(1rem, 2.5vw, 2rem) clamp(1.1rem, 4vw, 2rem) clamp(2.5rem, 6vw, 5.5rem);
+}
+
+@media (min-width: 860px) {
+  .jurusan-banner-ring-left {
+    display: block;
+  }
+
+  .jurusan-intro-wave-band {
+    padding: clamp(6.25rem, 9.2vw, 8.25rem) clamp(1.5rem, 4vw, 2rem) clamp(4.25rem, 7vw, 5.75rem);
+  }
+
+  .jurusan-intro-inner {
+    grid-template-columns: minmax(0, 1.04fr) minmax(0, 0.96fr);
+    align-items: end;
+  }
+
+  .jurusan-intro-copy {
+    padding-bottom: clamp(3rem, 5vw, 4.5rem);
+  }
+
+  .jurusan-art-stage {
+    max-width: 520px;
+    margin-bottom: -56px;
+  }
+}
+
+.jurusan-spread-list {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+}
+
+.jurusan-spread-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.75rem;
+  align-items: center;
+  padding: 2.5rem 0;
+  border-bottom: 1px solid #E2E8F0;
+}
+
+.jurusan-spread-row.is-last {
+  border-bottom: none;
+  padding-bottom: 1rem;
+}
+
+.jurusan-spread-media-col {
+  order: 1;
+}
+
+.jurusan-spread-info-col {
+  order: 2;
+  display: flex;
+  flex-direction: column;
   gap: 1.35rem;
   text-align: left;
+}
+
+.jurusan-media-stage {
+  position: relative;
+  padding: 16px;
+}
+
+.jurusan-media-halo {
+  position: absolute;
+  top: -10px;
+  right: -8px;
+  width: 68%;
+  height: 76%;
+  border-radius: 999px;
+  background: radial-gradient(circle at 38% 36%, rgba(147, 197, 253, 0.56) 0%, rgba(191, 219, 254, 0.62) 65%, rgba(219, 234, 254, 0.44) 100%);
+  z-index: 0;
+  pointer-events: none;
+  transition: transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.jurusan-spread-row.is-image-left .jurusan-media-halo {
+  right: auto;
+  left: -8px;
+}
+
+.jurusan-media-ring {
+  position: absolute;
+  bottom: -2px;
+  left: -2px;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 3px solid rgba(59, 130, 246, 0.78);
+  opacity: 0.95;
+  z-index: 0;
+  pointer-events: none;
+  transition: transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.jurusan-spread-row.is-image-left .jurusan-media-ring {
+  left: auto;
+  right: -2px;
+}
+
+.jurusan-media-dot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: #1D4ED8;
+  opacity: 0.95;
+  z-index: 0;
+  pointer-events: none;
+  transition: transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.jurusan-spread-row.is-image-left .jurusan-media-dot {
+  right: auto;
+  left: 2px;
+}
+
+.jurusan-media-figure {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #0F254A;
+  aspect-ratio: 16 / 10;
+  box-shadow: 0 22px 44px -24px rgba(15, 37, 74, 0.28);
+}
+
+.jurusan-media-figure img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 850ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.jurusan-media-stage:hover .jurusan-media-figure img {
+  transform: scale(1.04);
+}
+
+.jurusan-media-stage:hover .jurusan-media-halo {
+  transform: scale(1.05) translateY(-4px);
+}
+
+.jurusan-media-stage:hover .jurusan-media-ring {
+  transform: translateY(-6px) scale(1.08);
+}
+
+.jurusan-media-stage:hover .jurusan-media-dot {
+  transform: translateY(5px);
+}
+
+.jurusan-media-caption {
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 2.75rem 1.35rem 1.1rem;
+  background: linear-gradient(180deg, rgba(15, 37, 74, 0) 0%, rgba(15, 37, 74, 0.86) 100%);
+  color: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.jurusan-media-caption span {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #BFDBFE;
+}
+
+.jurusan-media-caption strong {
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.jurusan-spread-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #1D4ED8;
+  margin-bottom: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.jurusan-spread-index {
+  font-weight: 800;
+}
+
+.jurusan-meta-sep {
+  color: #93C5FD;
+}
+
+.jurusan-spread-cert {
+  color: #334155;
+  font-weight: 500;
+}
+
+.jurusan-spread-title {
+  margin: 0 0 1rem;
+  font-size: clamp(1.5rem, 2.9vw, 2.3rem);
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+  color: #0F172A;
+}
+
+.jurusan-spread-desc {
+  margin: 0;
+  max-width: 560px;
+  font-size: clamp(0.95rem, 1.3vw, 1.03rem);
+  line-height: 1.72;
+  color: #1E293B;
+}
+
+.jurusan-spread-sublabel {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #1E3A8A;
+  padding-top: 1.15rem;
+  border-top: 1px solid #E2E8F0;
+  margin-bottom: 0.85rem;
+}
+
+.jurusan-spread-highlights {
+  list-style: none;
+  margin: 0 0 1.65rem;
+  padding: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem 1.5rem;
+}
+
+.jurusan-highlight-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #0F172A;
+  line-height: 1.45;
+}
+
+.jurusan-spread-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+
+.jurusan-detail-btn {
+  min-height: 46px;
+  padding: 0 24px;
+  font-size: 0.9rem;
+}
+
+.jurusan-spread-employment {
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #1E40AF;
+  font-variant-numeric: tabular-nums;
 }
 
 .profil-identity-row {
@@ -1744,6 +2157,11 @@ h6 {
   .pub-hero-cta-row .hero-cta-secondary {
     width: 100%;
   }
+
+  .jurusan-detail-btn {
+    width: 100%;
+    justify-content: center;
+  }
 }
 
 @media (max-width: 520px) {
@@ -1758,51 +2176,465 @@ h6 {
   .ppdb-hero-art {
     max-width: 340px;
   }
+
+  .jurusan-spread-highlights {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
-@media (min-width: 900px) {
-  .jurusan-showcase-row {
-    min-height: min(76vh, 680px);
-    padding-bottom: clamp(6rem, 16vh, 11rem);
+/* Tablet & Laptop/Desktop: hampir 1 layar penuh per jurusan */
+@media (min-width: 768px) {
+  .jurusan-section-header {
+    margin-bottom: clamp(1.5rem, 3.5vw, 2.5rem);
   }
 
-  .jurusan-showcase-row.is-last {
-    padding-bottom: clamp(1.5rem, 4vh, 3rem);
-  }
-
-  .jurusan-showcase-card {
+  .jurusan-spread-row {
+    min-height: min(84svh, 720px);
     grid-template-columns: 1fr 1fr;
-    border-radius: 20px;
+    gap: clamp(2.25rem, 5.2vw, 5.25rem);
+    padding: clamp(3rem, 6vh, 5rem) 0;
+    border-bottom: 1px solid #F1F5F9;
   }
 
-  .jurusan-showcase-card:not(.is-image-left) .jurusan-info-col {
+  .jurusan-spread-row.is-image-left .jurusan-spread-media-col {
     order: 1;
   }
 
-  .jurusan-showcase-card:not(.is-image-left) .jurusan-media-col {
+  .jurusan-spread-row.is-image-left .jurusan-spread-info-col {
     order: 2;
   }
 
-  .jurusan-showcase-card.is-image-left .jurusan-media-col {
+  .jurusan-spread-row:not(.is-image-left) .jurusan-spread-info-col {
     order: 1;
   }
 
-  .jurusan-showcase-card.is-image-left .jurusan-info-col {
+  .jurusan-spread-row:not(.is-image-left) .jurusan-spread-media-col {
     order: 2;
   }
 
-  .jurusan-media-col {
-    min-height: clamp(340px, 46vh, 480px);
-    max-height: none;
+  .jurusan-media-stage {
+    padding: 20px;
   }
 
-  .jurusan-media-col img {
-    min-height: clamp(340px, 46vh, 480px);
+  .jurusan-media-figure {
+    aspect-ratio: 4 / 3;
+    border-radius: 22px;
   }
 
-  .jurusan-info-col {
-    padding: clamp(2rem, 4vw, 3rem);
-    gap: 1.5rem;
+  .jurusan-spread-info-col {
+    gap: 1.75rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .jurusan-spread-row {
+    min-height: min(86svh, 760px);
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  }
+
+  .jurusan-spread-row.is-image-left {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  }
+
+  .jurusan-spread-row:not(.is-image-left) {
+    grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  }
+}
+
+/* ============================================================
+   JARINGAN INDUSTRI — Asymmetrical Circular Motif for Vector
+   ============================================================ */
+.industry-vector-stage {
+  position: relative;
+  width: 100%;
+  max-width: 470px;
+  margin: 0 auto;
+  padding: 28px 24px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.industry-vector-stage.is-ppdb-home {
+  max-width: 430px;
+  padding: 26px 22px 16px;
+}
+
+.industry-vector-stage.is-ppdb-hero {
+  max-width: 285px;
+  padding: 22px 18px 14px;
+}
+
+.industry-vector-stage.is-ppdb-success {
+  max-width: 340px;
+  padding: 24px 20px 14px;
+}
+
+@media (min-width: 640px) {
+  .industry-vector-stage.is-ppdb-hero {
+    max-width: 380px;
+    padding: 26px 22px 16px;
+  }
+}
+
+.industry-circle-main {
+  position: absolute;
+  top: 2px;
+  right: 6px;
+  width: 72%;
+  aspect-ratio: 1 / 1;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 32%, rgba(147, 197, 253, 0.56) 0%, rgba(191, 219, 254, 0.52) 60%, rgba(219, 234, 254, 0.28) 100%);
+  pointer-events: none;
+  z-index: 0;
+  transition: transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.industry-circle-secondary {
+  position: absolute;
+  bottom: 4px;
+  left: 10px;
+  width: 42%;
+  aspect-ratio: 1 / 1;
+  border-radius: 999px;
+  background: radial-gradient(circle at 60% 55%, rgba(191, 219, 254, 0.66) 0%, rgba(219, 234, 254, 0.38) 100%);
+  pointer-events: none;
+  z-index: 0;
+  transition: transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.industry-ring-top-left {
+  position: absolute;
+  top: 10%;
+  left: 6px;
+  width: clamp(38px, 6vw, 54px);
+  height: clamp(38px, 6vw, 54px);
+  border-radius: 999px;
+  border: 2.5px solid rgba(59, 130, 246, 0.64);
+  pointer-events: none;
+  z-index: 0;
+  transition: transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.industry-ring-bottom-right {
+  position: absolute;
+  bottom: 12%;
+  right: 0;
+  width: clamp(24px, 4vw, 34px);
+  height: clamp(24px, 4vw, 34px);
+  border-radius: 999px;
+  border: 2.5px solid rgba(29, 78, 216, 0.56);
+  pointer-events: none;
+  z-index: 0;
+  transition: transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.industry-dot-accent {
+  position: absolute;
+  top: 16px;
+  left: 24%;
+  width: 11px;
+  height: 11px;
+  border-radius: 999px;
+  background: #1D4ED8;
+  opacity: 0.92;
+  pointer-events: none;
+  z-index: 0;
+  transition: transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.industry-dot-soft {
+  position: absolute;
+  bottom: 24px;
+  left: 44%;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #60A5FA;
+  opacity: 0.9;
+  pointer-events: none;
+  z-index: 0;
+  transition: transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.industry-vector-img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: auto;
+  display: block;
+  object-fit: contain;
+  transition: transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.industry-vector-stage:hover .industry-circle-main {
+  transform: translate(6px, -6px) scale(1.03);
+}
+
+.industry-vector-stage:hover .industry-circle-secondary {
+  transform: translate(-5px, 4px) scale(1.04);
+}
+
+.industry-vector-stage:hover .industry-ring-top-left {
+  transform: translate(-4px, -5px);
+}
+
+.industry-vector-stage:hover .industry-ring-bottom-right {
+  transform: translate(5px, 5px);
+}
+
+.industry-vector-stage:hover .industry-vector-img {
+  transform: translateY(-3px);
+}
+
+/* ============================================================
+   PROFIL PAGE — Blue Wave Hero & Decorative Circle Accents
+   ============================================================ */
+.profil-hero-wave-band {
+  padding: clamp(3.25rem, 6vw, 4.75rem) clamp(1.1rem, 4vw, 2rem) clamp(3.5rem, 6.5vw, 5.25rem);
+}
+
+.profil-hero-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 24px;
+  border-radius: 10px;
+  border: 1px solid #FFFFFF;
+  background: #FFFFFF;
+  color: #0B1F3A;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 200ms ease, background-color 200ms ease, box-shadow 200ms ease;
+}
+
+.profil-hero-btn-primary:hover {
+  background: #EFF6FF;
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px -10px rgba(6, 18, 38, 0.36);
+}
+
+.profil-hero-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 22px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: transform 200ms ease, background-color 200ms ease, border-color 200ms ease;
+}
+
+.profil-hero-btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.72);
+  transform: translateY(-2px);
+}
+
+.profil-photo-stage {
+  position: relative;
+  height: 100%;
+  padding: 18px;
+}
+
+.profil-photo-halo {
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  width: 68%;
+  height: 76%;
+  border-radius: 999px;
+  background: radial-gradient(circle at 38% 36%, rgba(147, 197, 253, 0.56) 0%, rgba(191, 219, 254, 0.62) 65%, rgba(219, 234, 254, 0.44) 100%);
+  z-index: 0;
+  pointer-events: none;
+  transition: transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.profil-photo-stage.is-left-halo .profil-photo-halo {
+  right: auto;
+  left: -4px;
+}
+
+.profil-photo-ring {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 3px solid rgba(59, 130, 246, 0.78);
+  pointer-events: none;
+  z-index: 0;
+  transition: transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.profil-photo-stage.is-left-halo .profil-photo-ring {
+  left: auto;
+  right: 0;
+}
+
+.profil-photo-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: #1D4ED8;
+  opacity: 0.95;
+  pointer-events: none;
+  z-index: 0;
+  transition: transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.profil-photo-stage.is-left-halo .profil-photo-dot {
+  right: auto;
+  left: 4px;
+}
+
+.profil-photo-frame {
+  position: relative;
+  z-index: 1;
+  height: 100%;
+  min-height: 380px;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #0F254A;
+  box-shadow: 0 22px 44px -24px rgba(15, 37, 74, 0.28);
+}
+
+.profil-photo-stage:hover .profil-photo-halo {
+  transform: scale(1.04) translateY(-3px);
+}
+
+.profil-photo-stage:hover .profil-photo-ring {
+  transform: translateY(-5px) scale(1.06);
+}
+
+.fasilitas-slide-item {
+  position: relative;
+  min-width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 300px;
+  max-height: 580px;
+  background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%);
+  overflow: hidden;
+}
+
+.fasilitas-slide-caption {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(10, 15, 28, 0.04) 0%,
+    rgba(10, 15, 28, 0.14) 38%,
+    rgba(10, 15, 28, 0.72) 72%,
+    rgba(10, 15, 28, 0.94) 100%
+  );
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: clamp(1.25rem, 3.8vw, 2.75rem);
+  pointer-events: none;
+}
+
+.fasilitas-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: rgba(15, 23, 42, 0.62);
+  backdrop-filter: blur(8px);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 180ms ease, transform 180ms ease;
+  z-index: 4;
+}
+
+.fasilitas-nav-btn:hover {
+  background: rgba(0, 70, 255, 0.88);
+}
+
+.fasilitas-nav-btn--prev {
+  left: clamp(0.65rem, 2vw, 1.25rem);
+}
+
+.fasilitas-nav-btn--next {
+  right: clamp(0.65rem, 2vw, 1.25rem);
+}
+
+@media (max-width: 640px) {
+  .fasilitas-slide-item {
+    aspect-ratio: 4 / 3.9;
+    min-height: 340px;
+  }
+
+  .fasilitas-nav-btn {
+    top: 14px;
+    transform: none;
+    width: 38px;
+    height: 38px;
+  }
+
+  .fasilitas-nav-btn--prev {
+    left: auto;
+    right: 60px;
+  }
+
+  .fasilitas-nav-btn--next {
+    right: 12px;
+  }
+}
+
+@media (min-width: 860px) {
+  .profil-hero-wave-band {
+    padding: clamp(3.75rem, 6vw, 5rem) clamp(1.5rem, 4vw, 2rem) clamp(4.25rem, 7vw, 5.75rem);
+  }
+}
+
+@media (max-width: 767px) {
+  .profil-hero-btn-primary,
+  .profil-hero-btn-secondary {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jurusan-media-figure img,
+  .jurusan-media-halo,
+  .jurusan-media-ring,
+  .jurusan-media-dot,
+  .industry-circle-main,
+  .industry-circle-secondary,
+  .industry-ring-top-left,
+  .industry-ring-bottom-right,
+  .industry-dot-accent,
+  .industry-dot-soft,
+  .industry-vector-img,
+  .profil-photo-halo,
+  .profil-photo-ring,
+  .profil-photo-dot,
+  .fasilitas-nav-btn {
+    transition: none !important;
   }
 }
 
@@ -1876,7 +2708,7 @@ h6 {
 .ppdb-flow-card-desc {
   margin: 0;
   font-size: 0.875rem;
-  color: #475569;
+  color: #1E293B;
   line-height: 1.55;
 }
 

@@ -164,7 +164,7 @@ export default function KejuruanDetailPage() {
                   margin: '0 0 1.75rem',
                   fontSize: '0.92rem',
                   lineHeight: 1.7,
-                  color: '#475569',
+                  color: '#1E293B',
                 }}
               >
                 {data.overview}
@@ -398,7 +398,7 @@ export default function KejuruanDetailPage() {
               >
                 Apa Saja yang Dipraktikkan di <span style={{ color: '#1D4ED8' }}>{data.shortName}</span>
               </h2>
-              <p style={{ margin: 0, fontSize: '0.94rem', color: '#475569', lineHeight: 1.65 }}>
+              <p style={{ margin: 0, fontSize: '0.94rem', color: '#1E293B', lineHeight: 1.65 }}>
                 Pembelajaran berfokus pada penguasaan keterampilan nyata di bengkel dan laboratorium dengan peralatan standar industri.
               </p>
             </div>
@@ -442,7 +442,7 @@ export default function KejuruanDetailPage() {
                   >
                     {item.title}
                   </h3>
-                  <p style={{ margin: 0, fontSize: '0.88rem', color: '#475569', lineHeight: 1.6 }}>
+                  <p style={{ margin: 0, fontSize: '0.88rem', color: '#1E293B', lineHeight: 1.6 }}>
                     {item.desc}
                   </p>
                 </div>
@@ -559,7 +559,7 @@ export default function KejuruanDetailPage() {
                   <h3 style={{ margin: '0 0 0.5rem', fontSize: '1.05rem', fontWeight: 700, color: '#0F254A' }}>
                     {step.title}
                   </h3>
-                  <p style={{ margin: 0, fontSize: '0.88rem', color: '#475569', lineHeight: 1.6 }}>
+                  <p style={{ margin: 0, fontSize: '0.88rem', color: '#1E293B', lineHeight: 1.6 }}>
                     {step.desc}
                   </p>
                 </div>
@@ -713,7 +713,7 @@ export default function KejuruanDetailPage() {
                     paddingTop: '1rem',
                     borderTop: '1px solid #E2E8F0',
                     fontSize: '0.84rem',
-                    color: '#475569',
+                    color: '#1E293B',
                     lineHeight: 1.55,
                   }}
                 >
@@ -755,7 +755,7 @@ export default function KejuruanDetailPage() {
             >
               Tertarik Bergabung di Jurusan {data.shortName}?
             </h2>
-            <p style={{ margin: 0, fontSize: '0.92rem', color: '#475569', lineHeight: 1.6 }}>
+            <p style={{ margin: 0, fontSize: '0.92rem', color: '#1E293B', lineHeight: 1.6 }}>
               Daftarkan diri sekarang melalui formulir PPDB online, atau bandingkan terlebih dahulu dengan program keahlian lainnya.
             </p>
           </div>

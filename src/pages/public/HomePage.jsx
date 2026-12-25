@@ -24,8 +24,8 @@ import PpdbTutorialModal, {
   getConfiguredTutorialLinks,
   PlayCircleIcon,
 } from '../../components/public/PpdbTutorialModal';
-import homeIndustryIllustration from '../../assets/images/home_industry_career_1797250202184.jpg';
-import ppdbFormIllustration from '../../assets/images/ppdb_student_form_1797248494120.jpg';
+import homeIndustryIllustration from '../../assets/images/home_industry_cutout.png';
+import ppdbFormIllustration from '../../assets/images/ppdb_student_form_cutout.png';
 import { SAMPLE_BERITA } from '../../data/sampleBerita';
 
 export default function HomePage() {
@@ -207,7 +207,7 @@ export default function HomePage() {
                 <p style={{
                   fontSize: '0.93rem',
                   lineHeight: 1.65,
-                  color: '#475569',
+                  color: '#1E293B',
                   margin: 0,
                 }}>
                   <strong style={{ color: '#0F172A' }}>{SCHOOL_INFO.name}</strong> (dikenal sebagai <em>SMK MU4RA</em>) adalah sekolah menengah kejuruan pusat keunggulan di kawasan utara Jepara. Memadukan kurikulum berbasis industri modern dengan penanaman karakter Islami, kami membekali setiap lulusan dengan keterampilan teknis aplikatif siap kerja dan berdaya saing global.
@@ -251,7 +251,7 @@ export default function HomePage() {
                         <div style={{ fontWeight: '700', fontSize: '0.92rem', color: '#0F172A', marginBottom: '2px' }}>
                           {feat.title}
                         </div>
-                        <div style={{ fontSize: '0.83rem', color: '#64748B', lineHeight: 1.5 }}>
+                        <div style={{ fontSize: '0.83rem', color: '#334155', lineHeight: 1.5 }}>
                           {feat.desc}
                         </div>
                       </div>
@@ -555,7 +555,7 @@ export default function HomePage() {
                         fontWeight: '700',
                         letterSpacing: '0.08em',
                         textTransform: 'uppercase',
-                        color: '#64748B',
+                        color: '#475569',
                       }}>
                         Terverifikasi
                       </span>
@@ -576,7 +576,7 @@ export default function HomePage() {
                       <div style={{ fontWeight: '700', fontSize: '0.98rem', color: '#0F172A', marginBottom: '4px' }}>
                         {m.label}
                       </div>
-                      <div style={{ fontSize: '0.82rem', color: '#64748B', lineHeight: 1.5 }}>
+                      <div style={{ fontSize: '0.82rem', color: '#334155', lineHeight: 1.5 }}>
                         {m.sub}
                       </div>
                     </div>
@@ -614,7 +614,7 @@ export default function HomePage() {
                     Kemitraan Strategis Bersama <span style={{ color: '#0046FF' }}>35+ Industri Nasional</span>.
                   </h2>
                   <p style={{
-                    color: '#475569',
+                    color: '#1E293B',
                     fontSize: '1rem',
                     lineHeight: 1.75,
                     maxWidth: '540px',
@@ -631,17 +631,17 @@ export default function HomePage() {
               </ScrollReveal>
 
               <ScrollReveal animation="slide-right" duration={1350} delay={100}>
-                <div style={{ display: 'flex', justifyContent: 'center' }}>
+                <div className="industry-vector-stage">
+                  <span className="industry-circle-main" aria-hidden="true" />
+                  <span className="industry-circle-secondary" aria-hidden="true" />
+                  <span className="industry-ring-top-left" aria-hidden="true" />
+                  <span className="industry-ring-bottom-right" aria-hidden="true" />
+                  <span className="industry-dot-accent" aria-hidden="true" />
+                  <span className="industry-dot-soft" aria-hidden="true" />
                   <img
                     src={homeIndustryIllustration}
                     alt="Ilustrasi kolaborasi siswa SMK siap kerja dengan teknologi industri"
-                    style={{
-                      width: '100%',
-                      maxWidth: '420px',
-                      height: 'auto',
-                      objectFit: 'contain',
-                      borderRadius: '16px',
-                    }}
+                    className="industry-vector-img"
                   />
                 </div>
               </ScrollReveal>
@@ -770,7 +770,7 @@ export default function HomePage() {
                       <div style={{ color: '#0F172A', fontSize: '0.9rem', fontWeight: '700', lineHeight: 1.3, marginBottom: '2px' }}>
                         {partner.name}
                       </div>
-                      <div style={{ color: '#64748B', fontSize: '0.78rem', fontWeight: '500' }}>
+                      <div style={{ color: '#475569', fontSize: '0.78rem', fontWeight: '500' }}>
                         {partner.category}
                       </div>
                     </div>
@@ -815,7 +815,7 @@ export default function HomePage() {
                 }}>
                   Mencetak Generasi Siap Kerja & Berdaya Saing
                 </h2>
-                <p style={{ color: '#64748B', maxWidth: '620px', margin: '0 auto', fontSize: 'clamp(0.92rem, 1.8vw, 1rem)', lineHeight: 1.7 }}>
+                <p style={{ color: '#1E293B', maxWidth: '620px', margin: '0 auto', fontSize: 'clamp(0.92rem, 1.8vw, 1rem)', lineHeight: 1.7 }}>
                   Simak pengalaman nyata para alumni yang telah membuktikan kualitas pembelajaran aplikatif berstandar industri di SMK MU4RA.
                 </p>
               </ScrollReveal>
@@ -930,8 +930,8 @@ export default function HomePage() {
                         <div style={{ fontSize: 'var(--font-size-xs)', color: '#0046FF', fontWeight: '700' }}>
                           {alumni.role}
                         </div>
-                        <div style={{ fontSize: '11px', color: '#64748B', marginTop: '2px' }}>
-                          {alumni.company} • <span style={{ color: '#475569' }}>{alumni.jurusan}</span>
+                        <div style={{ fontSize: '11px', color: '#475569', marginTop: '2px' }}>
+                          {alumni.company} • <span style={{ color: '#334155' }}>{alumni.jurusan}</span>
                         </div>
                       </div>
                     </div>
@@ -974,7 +974,7 @@ export default function HomePage() {
                 }}>
                   Berita & Agenda Terkini
                 </h2>
-                <p style={{ color: '#64748B', margin: 0, fontSize: 'var(--font-size-sm)', maxWidth: '520px' }}>
+                <p style={{ color: '#1E293B', margin: 0, fontSize: 'var(--font-size-sm)', maxWidth: '520px' }}>
                   Pembaruan resmi seputar inovasi akademik, agenda UKK, prestasi siswa, dan sinergi industri.
                 </p>
               </div>
@@ -1108,7 +1108,7 @@ export default function HomePage() {
                       {/* Excerpt */}
                       <p style={{
                         fontSize: '0.86rem',
-                        color: '#64748B',
+                        color: '#334155',
                         lineHeight: 1.6,
                         margin: 0,
                         display: '-webkit-box',
@@ -1130,7 +1130,7 @@ export default function HomePage() {
                       gap: '8px',
                       fontSize: '0.78rem',
                     }}>
-                      <span style={{ color: '#64748B', fontWeight: 500 }}>
+                      <span style={{ color: '#475569', fontWeight: 500 }}>
                         {formatDate(item.date)}
                       </span>
                       <span style={{ color: '#1D4ED8', fontWeight: 700 }}>
@@ -1188,7 +1188,7 @@ export default function HomePage() {
                   margin: '0 0 1.75rem',
                   fontSize: '0.98rem',
                   lineHeight: 1.7,
-                  color: '#475569',
+                  color: '#1E293B',
                 }}>
                   Pendaftaran dibuka untuk 4 program keahlian unggulan (TKR, TSM, TITL, dan DKV). Daftar online dalam 2 menit langsung dari HP, lalu unduh berkas penerimaanmu secara otomatis.
                 </p>
@@ -1252,7 +1252,7 @@ export default function HomePage() {
                   flexWrap: 'wrap',
                   gap: '1rem 1.5rem',
                   fontSize: '0.82rem',
-                  color: '#475569',
+                  color: '#334155',
                   fontWeight: 600,
                 }}>
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
@@ -1267,17 +1267,17 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'center' }}>
+              <div className="industry-vector-stage is-ppdb-home">
+                <span className="industry-circle-main" aria-hidden="true" />
+                <span className="industry-circle-secondary" aria-hidden="true" />
+                <span className="industry-ring-top-left" aria-hidden="true" />
+                <span className="industry-ring-bottom-right" aria-hidden="true" />
+                <span className="industry-dot-accent" aria-hidden="true" />
+                <span className="industry-dot-soft" aria-hidden="true" />
                 <img
                   src={ppdbFormIllustration}
                   alt="Ilustrasi calon siswa mengisi pendaftaran PPDB online dari ponsel"
-                  style={{
-                    width: '100%',
-                    maxWidth: '380px',
-                    height: 'auto',
-                    objectFit: 'contain',
-                    borderRadius: '14px',
-                  }}
+                  className="industry-vector-img"
                 />
               </div>
             </div>

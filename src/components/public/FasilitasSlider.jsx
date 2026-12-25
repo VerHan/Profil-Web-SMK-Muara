@@ -121,25 +121,6 @@ export default function FasilitasSlider() {
     }
   };
 
-  const navBtnStyle = {
-    position: 'absolute',
-    top: '50%',
-    transform: 'translateY(-50%)',
-    width: '44px',
-    height: '44px',
-    borderRadius: '999px',
-    border: '1px solid rgba(255, 255, 255, 0.28)',
-    background: 'rgba(15, 23, 42, 0.62)',
-    backdropFilter: 'blur(8px)',
-    color: '#FFFFFF',
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    cursor: 'pointer',
-    transition: 'background 180ms ease, transform 180ms ease',
-    zIndex: 4,
-  };
-
   return (
     <div
       role="region"
@@ -180,15 +161,7 @@ export default function FasilitasSlider() {
             <div
               key={slide.id}
               aria-hidden={idx !== activeIndex}
-              style={{
-                position: 'relative',
-                minWidth: '100%',
-                aspectRatio: '16 / 9',
-                minHeight: '300px',
-                maxHeight: '580px',
-                background: 'linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%)',
-                overflow: 'hidden',
-              }}
+              className="fasilitas-slide-item"
             >
               <img
                 src={slide.image}
@@ -206,19 +179,7 @@ export default function FasilitasSlider() {
               />
 
               {/* Vignette hitam di bawah gambar seperti kartu program keahlian */}
-              <div
-                style={{
-                  position: 'absolute',
-                  inset: 0,
-                  background:
-                    'linear-gradient(180deg, rgba(10, 15, 28, 0.04) 0%, rgba(10, 15, 28, 0.14) 38%, rgba(10, 15, 28, 0.72) 72%, rgba(10, 15, 28, 0.94) 100%)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'flex-end',
-                  padding: 'clamp(1.25rem, 3.8vw, 2.75rem)',
-                  pointerEvents: 'none',
-                }}
-              >
+              <div className="fasilitas-slide-caption">
                 <div style={{ maxWidth: '680px' }}>
                   <div
                     style={{
@@ -265,13 +226,7 @@ export default function FasilitasSlider() {
           type="button"
           onClick={handlePrev}
           aria-label="Fasilitas sebelumnya"
-          style={{ ...navBtnStyle, left: 'clamp(0.65rem, 2vw, 1.25rem)' }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.background = 'rgba(0, 70, 255, 0.88)';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.background = 'rgba(15, 23, 42, 0.62)';
-          }}
+          className="fasilitas-nav-btn fasilitas-nav-btn--prev"
         >
           <svg
             width="20"
@@ -292,13 +247,7 @@ export default function FasilitasSlider() {
           type="button"
           onClick={handleNext}
           aria-label="Fasilitas berikutnya"
-          style={{ ...navBtnStyle, right: 'clamp(0.65rem, 2vw, 1.25rem)' }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.background = 'rgba(0, 70, 255, 0.88)';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.background = 'rgba(15, 23, 42, 0.62)';
-          }}
+          className="fasilitas-nav-btn fasilitas-nav-btn--next"
         >
           <svg
             width="20"

@@ -14,7 +14,9 @@ import { useNavigate } from 'react-router-dom';
 import { SCHOOL_INFO } from '../../config/constants';
 import ScrollReveal from '../../components/shared/ScrollReveal';
 import SchoolLocationMap, { SCHOOL_GMAPS_URL } from '../../components/public/SchoolLocationMap';
+import FasilitasSlider from '../../components/public/FasilitasSlider';
 import guruDutaImg from '../../assets/images/guru_duta_smk_1797227622148.jpg';
+import profilEducatorsCutout from '../../assets/images/profil_educators_cutout.png';
 
 const SCHOOL_IDENTITY_ROWS = [
   { label: 'Nama Sekolah', value: SCHOOL_INFO.name },
@@ -25,97 +27,6 @@ const SCHOOL_IDENTITY_ROWS = [
   { label: 'Alamat Kampus', value: SCHOOL_INFO.address },
   { label: 'Telepon', value: SCHOOL_INFO.phone },
   { label: 'Email Resmi', value: SCHOOL_INFO.email },
-];
-
-const CAMPUS_FACILITIES = [
-  {
-    code: 'Blok A',
-    name: 'Gedung Rektorat & Tata Usaha',
-    desc: 'Ruang kepala sekolah, ruang guru, layanan administrasi, dan pusat informasi tamu.',
-    icon: (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M3 21h18M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16M9 8h1M14 8h1M9 12h1M14 12h1M9 16h1M14 16h1" />
-      </svg>
-    ),
-  },
-  {
-    code: 'Blok B',
-    name: 'Bengkel Otomotif TKR',
-    desc: 'Bengkel praktik mobil standar industri, car lift, perbaikan transmisi, dan mesin injeksi.',
-    icon: (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9C2.1 11 2 11.5 2 12v4c0 .6.4 1 1 1h2" />
-        <circle cx="7" cy="17" r="2" />
-        <path d="M9 17h6" />
-        <circle cx="17" cy="17" r="2" />
-      </svg>
-    ),
-  },
-  {
-    code: 'Blok C',
-    name: 'Bengkel Sepeda Motor TSM',
-    desc: 'Simulator injeksi PGM-FI, bike lift, tune-up berkala, dan overhaul mesin roda dua.',
-    icon: (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
-      </svg>
-    ),
-  },
-  {
-    code: 'Blok D',
-    name: 'Lab Kelistrikan TITL',
-    desc: 'Papan instalasi penerangan, perakitan panel daya 3 fasa, dan sistem otomasi PLC.',
-    icon: (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
-      </svg>
-    ),
-  },
-  {
-    code: 'Blok E',
-    name: 'Studio Kreatif & Lab DKV',
-    desc: 'Lab komputer desain grafis, ruang produksi video, fotografi studio, dan multimedia.',
-    icon: (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
-        <line x1="8" y1="21" x2="16" y2="21" />
-        <line x1="12" y1="17" x2="12" y2="21" />
-      </svg>
-    ),
-  },
-  {
-    code: 'Blok F',
-    name: 'Mushola Baiturrahman',
-    desc: 'Pusat pembinaan ibadah sholat berjamaah dan kegiatan keislaman warga sekolah.',
-    icon: (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
-      </svg>
-    ),
-  },
-  {
-    code: 'Blok G',
-    name: 'Perpustakaan & Ruang Teori',
-    desc: 'Ruang kelas kondusif dengan proyektor interaktif dan koleksi literasi kejuruan.',
-    icon: (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-      </svg>
-    ),
-  },
-  {
-    code: 'Blok H',
-    name: 'Lapangan Serbaguna',
-    desc: 'Area upacara bendera, pembinaan kedisiplinan, dan kegiatan olahraga siswa.',
-    icon: (
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="12" cy="12" r="10" />
-        <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" />
-        <path d="M2 12h20" />
-      </svg>
-    ),
-  },
 ];
 
 const FACULTY_GROUPS = [
@@ -151,91 +62,102 @@ export default function ProfilPage() {
   };
 
   return (
-    <div style={{ background: '#F8FAFC', color: '#0F172A', overflowX: 'hidden' }}>
+    <div style={{ background: '#FFFFFF', color: '#0F172A', overflowX: 'hidden' }}>
       {/* =======================================================
-          1. SAMBUTAN SELAMAT DATANG (TRANSISI SEDERHANA, TANPA ANIMASI LOGO)
+          1. SAMBUTAN SELAMAT DATANG — BLUE WAVE HERO + FLAT VECTOR
           ======================================================= */}
-      <section
-        className="profil-welcome-enter"
-        style={{
-          background: 'linear-gradient(180deg, #EFF6FF 0%, #FFFFFF 100%)',
-          borderBottom: '1px solid #DBEAFE',
-          padding: 'clamp(2.75rem, 7vw, 6rem) clamp(1rem, 4vw, 1.5rem)',
-        }}
-      >
-        <div
-          className="pub-section-header"
-          style={{
-            maxWidth: '900px',
-            margin: '0 auto',
-          }}
-        >
-          <p
-            style={{
-              margin: '0 0 0.75rem',
-              fontSize: '0.82rem',
-              fontWeight: 700,
-              color: '#1D4ED8',
-              letterSpacing: '0.04em',
-            }}
-          >
-            Profil Sekolah · Wedelan, Bangsri, Jepara
-          </p>
+      <section className="jurusan-intro-wave-band profil-hero-wave-band profil-welcome-enter">
+        <div className="jurusan-banner-grid-bg" aria-hidden="true" />
+        <div className="jurusan-banner-glow" aria-hidden="true" />
+        <span className="jurusan-banner-ring-left" aria-hidden="true" />
 
-          <h1
-            style={{
-              margin: '0 auto 1rem',
-              maxWidth: '780px',
-              fontSize: 'clamp(1.65rem, 4.8vw, 3.4rem)',
-              fontWeight: 800,
-              lineHeight: 1.16,
-              letterSpacing: '-0.03em',
-              color: '#0F172A',
-            }}
-          >
-            Selamat Datang di{' '}
-            <span style={{ color: '#1D4ED8' }}>{SCHOOL_INFO.name}</span>
-          </h1>
+        <div className="jurusan-intro-inner">
+          <div className="jurusan-intro-copy">
+            <p className="jurusan-intro-kicker">
+              Profil Sekolah · Wedelan, Bangsri, Jepara
+            </p>
 
-          <p
-            style={{
-              margin: '0 auto 1.75rem',
-              maxWidth: '640px',
-              fontSize: 'clamp(0.92rem, 1.8vw, 1.08rem)',
-              lineHeight: 1.7,
-              color: '#475569',
-            }}
-          >
-            Mengenal lebih dekat identitas lembaga, visi dan misi pendidikan, kelengkapan fasilitas
-            praktik, tim pendidik profesional, serta lokasi kampus kami di kawasan utara Jepara.
-          </p>
+            <h1 className="jurusan-intro-headline">
+              Selamat Datang di{' '}
+              <span className="jurusan-intro-accent">{SCHOOL_INFO.name}</span>
+            </h1>
 
-          <div
-            className="pub-hero-cta-row"
-            style={{
-              display: 'flex',
-              justifyContent: 'center',
-              alignItems: 'center',
-              gap: '12px',
-              flexWrap: 'wrap',
-            }}
-          >
-            <button
-              type="button"
-              onClick={() => scrollToRef(identityRef)}
-              className="hero-cta-primary"
-            >
-              Lihat Identitas Sekolah
-            </button>
-            <button
-              type="button"
-              onClick={() => scrollToRef(locationRef)}
-              className="hero-cta-secondary"
-            >
-              Lihat Lokasi Kampus
-            </button>
+            <p className="jurusan-intro-desc">
+              Mengenal lebih dekat identitas lembaga, visi dan misi pendidikan, kelengkapan fasilitas
+              praktik, tim pendidik profesional, serta lokasi kampus kami di kawasan utara Jepara.
+            </p>
+
+            <div className="pub-hero-cta-row" style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={() => scrollToRef(identityRef)}
+                className="profil-hero-btn-primary"
+              >
+                Lihat Identitas Sekolah
+              </button>
+              <button
+                type="button"
+                onClick={() => scrollToRef(locationRef)}
+                className="profil-hero-btn-secondary"
+              >
+                Lihat Lokasi Kampus
+              </button>
+            </div>
+          </div>
+
+          <div className="jurusan-intro-art">
+            <div className="jurusan-art-stage">
+              <svg
+                className="jurusan-art-blob"
+                viewBox="0 0 560 460"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M466,76 C538,136 564,252 518,342 C472,432 346,466 228,444 C110,422 2,340 8,230 C14,120 130,22 250,10 C370,-2 394,16 466,76 Z"
+                  fill="rgba(255, 255, 255, 0.13)"
+                />
+                <path
+                  d="M424,118 C482,166 502,256 460,330 C418,404 316,426 220,408 C124,390 48,322 54,236 C60,150 156,74 252,62 C348,50 366,70 424,118 Z"
+                  fill="rgba(147, 197, 253, 0.22)"
+                />
+                <circle cx="96" cy="108" r="15" stroke="rgba(191, 219, 254, 0.56)" strokeWidth="2.8" />
+                <circle cx="492" cy="78" r="8" fill="rgba(147, 197, 253, 0.68)" />
+              </svg>
+
+              <img
+                src={profilEducatorsCutout}
+                alt="Ilustrasi tenaga pendidik dan pimpinan SMK Muhammadiyah 04 Bangsri menyambut pengunjung"
+                className="jurusan-banner-img"
+              />
+            </div>
           </div>
         </div>
+
+        {/* Bottom wave berlapis sutra mengalir ke kanvas putih identitas */}
+        <svg
+          className="jurusan-wave-bottom"
+          viewBox="0 0 1440 160"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M0,78 C210,14 475,18 765,78 C1030,132 1260,108 1440,36 L1440,160 L0,160 Z"
+            fill="rgba(147, 197, 253, 0.22)"
+          />
+          <path
+            d="M0,98 C240,152 520,126 835,66 C1095,16 1285,36 1440,86 L1440,160 L0,160 Z"
+            fill="rgba(255, 255, 255, 0.24)"
+          />
+          <path
+            d="M0,104 C260,42 525,68 790,104 C1045,138 1265,118 1440,66 L1440,160 L0,160 Z"
+            fill="rgba(255, 255, 255, 0.56)"
+          />
+          <path
+            d="M0,116 C255,64 525,84 805,118 C1060,148 1270,132 1440,86 L1440,160 L0,160 Z"
+            fill="#FFFFFF"
+          />
+        </svg>
       </section>
 
       {/* =======================================================
@@ -257,56 +179,49 @@ export default function ProfilPage() {
             alignItems: 'stretch',
           }}
         >
-          {/* Foto Kampus */}
-          <ScrollReveal animation="slide-up" duration={700}>
-            <div
-              style={{
-                position: 'relative',
-                height: '100%',
-                minHeight: '380px',
-                borderRadius: '18px',
-                overflow: 'hidden',
-                border: '1px solid #DBEAFE',
-                background: '#EFF6FF',
-              }}
-            >
-              <img
-                src="/assets/aistudio/Gemini_Generated_Image_59ca08f6.jpeg"
-                alt="Gedung Kampus SMK Muhammadiyah 04 Bangsri"
-                referrerPolicy="no-referrer"
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  minHeight: '380px',
-                  objectFit: 'cover',
-                  display: 'block',
-                }}
-              />
-              <div
-                style={{
-                  position: 'absolute',
-                  inset: 'auto 0 0 0',
-                  padding: '3rem 1.5rem 1.35rem',
-                  background:
-                    'linear-gradient(180deg, rgba(15, 37, 74, 0) 0%, rgba(15, 37, 74, 0.88) 100%)',
-                  color: '#FFFFFF',
-                }}
-              >
-                <div style={{ fontSize: '1.05rem', fontWeight: 700 }}>
-                  {SCHOOL_INFO.name}
+          {/* Foto Kampus dengan Geometri Lingkaran Biru */}
+          <ScrollReveal animation="slide-left" duration={1200}>
+            <div className="profil-photo-stage is-left-halo">
+              <span className="profil-photo-halo" aria-hidden="true" />
+              <span className="profil-photo-ring" aria-hidden="true" />
+              <span className="profil-photo-dot" aria-hidden="true" />
+
+              <div className="profil-photo-frame">
+                <img
+                  src="/assets/aistudio/Gemini_Generated_Image_59ca08f6.jpeg"
+                  alt="Gedung Kampus SMK Muhammadiyah 04 Bangsri"
+                  referrerPolicy="no-referrer"
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    minHeight: '380px',
+                    objectFit: 'cover',
+                    display: 'block',
+                  }}
+                />
+                <div
+                  style={{
+                    position: 'absolute',
+                    inset: 'auto 0 0 0',
+                    padding: '3rem 1.5rem 1.35rem',
+                    background:
+                      'linear-gradient(180deg, rgba(15, 37, 74, 0) 0%, rgba(15, 37, 74, 0.88) 100%)',
+                    color: '#FFFFFF',
+                  }}
+                >
+                  <div style={{ fontSize: '1.05rem', fontWeight: 700 }}>
+                    {SCHOOL_INFO.name}
+                  </div>
                 </div>
               </div>
             </div>
           </ScrollReveal>
 
-          {/* Tabel Identitas Sekolah */}
-          <ScrollReveal animation="slide-up" duration={700} delay={100}>
+          {/* Daftar Identitas Sekolah — Card-less Open Hairline */}
+          <ScrollReveal animation="slide-right" duration={1200} delay={120}>
             <div
               style={{
-                background: '#FFFFFF',
-                border: '1px solid #DBEAFE',
-                borderRadius: '18px',
-                padding: 'clamp(1.75rem, 3.5vw, 2.5rem)',
+                padding: 'clamp(0.5rem, 2vw, 1.5rem) 0',
                 height: '100%',
                 display: 'flex',
                 flexDirection: 'column',
@@ -327,7 +242,7 @@ export default function ProfilPage() {
               <h2
                 style={{
                   margin: '0 0 1.25rem',
-                  fontSize: 'clamp(1.5rem, 2.8vw, 2rem)',
+                  fontSize: 'clamp(1.5rem, 2.8vw, 2.15rem)',
                   fontWeight: 800,
                   letterSpacing: '-0.025em',
                   color: '#0F172A',
@@ -346,7 +261,7 @@ export default function ProfilPage() {
                       borderBottom: '1px solid #E2E8F0',
                     }}
                   >
-                    <dt style={{ margin: 0, color: '#64748B', fontWeight: 500 }}>{row.label}</dt>
+                    <dt style={{ margin: 0, color: '#475569', fontWeight: 500 }}>{row.label}</dt>
                     <dd
                       style={{
                         margin: 0,
@@ -370,7 +285,7 @@ export default function ProfilPage() {
           ======================================================= */}
       <section
         style={{
-          background: '#FFFFFF',
+          background: '#F8FAFC',
           borderTop: '1px solid #E2E8F0',
           borderBottom: '1px solid #E2E8F0',
           padding: 'clamp(3rem, 7vw, 6rem) clamp(1rem, 4vw, 1.5rem)',
@@ -406,17 +321,19 @@ export default function ProfilPage() {
             style={{
               display: 'grid',
               gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
-              gap: '1.5rem',
+              gap: '1.75rem',
               alignItems: 'stretch',
             }}
           >
-            {/* Visi */}
-            <ScrollReveal animation="slide-up" duration={700}>
+            {/* Visi dengan aksen lingkaran dekoratif halus */}
+            <ScrollReveal animation="slide-up" duration={950}>
               <div
                 style={{
-                  background: 'linear-gradient(135deg, #0F254A 0%, #1D4ED8 100%)',
+                  position: 'relative',
+                  overflow: 'hidden',
+                  background: 'linear-gradient(132deg, #091B36 0%, #12377E 55%, #1D4ED8 100%)',
                   color: '#FFFFFF',
-                  borderRadius: '18px',
+                  borderRadius: '20px',
                   padding: 'clamp(2rem, 4vw, 2.75rem)',
                   height: '100%',
                   display: 'flex',
@@ -425,7 +342,33 @@ export default function ProfilPage() {
                   gap: '1.75rem',
                 }}
               >
-                <div>
+                <span
+                  aria-hidden="true"
+                  style={{
+                    position: 'absolute',
+                    top: '-54px',
+                    right: '-44px',
+                    width: '190px',
+                    height: '190px',
+                    borderRadius: '999px',
+                    background: 'rgba(147, 197, 253, 0.14)',
+                    pointerEvents: 'none',
+                  }}
+                />
+                <span
+                  aria-hidden="true"
+                  style={{
+                    position: 'absolute',
+                    bottom: '28px',
+                    right: '28px',
+                    width: '44px',
+                    height: '44px',
+                    borderRadius: '999px',
+                    border: '2px solid rgba(191, 219, 254, 0.28)',
+                    pointerEvents: 'none',
+                  }}
+                />
+                <div style={{ position: 'relative', zIndex: 1 }}>
                   <div
                     style={{
                       fontSize: '0.78rem',
@@ -466,15 +409,15 @@ export default function ProfilPage() {
               </div>
             </ScrollReveal>
 
-            {/* Misi */}
-            <ScrollReveal animation="slide-up" duration={700} delay={100}>
+            {/* Misi — Card-less open editorial list */}
+            <ScrollReveal animation="slide-up" duration={950} delay={120}>
               <div
                 style={{
-                  background: '#F8FAFF',
-                  border: '1px solid #DBEAFE',
-                  borderRadius: '18px',
-                  padding: 'clamp(2rem, 4vw, 2.75rem)',
+                  padding: 'clamp(0.75rem, 2.5vw, 1.5rem) 0',
                   height: '100%',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'center',
                 }}
               >
                 <div
@@ -545,109 +488,59 @@ export default function ProfilPage() {
       </section>
 
       {/* =======================================================
-          4. FASILITAS & SARANA PRAKTIK
+          4. FASILITAS & SARANA PRAKTIK (SLIDER DARI BERANDA)
           ======================================================= */}
       <section
         style={{
-          background: '#F8FAFC',
-          padding: 'clamp(3rem, 7vw, 6rem) clamp(1rem, 4vw, 1.5rem)',
+          background: '#FFFFFF',
+          padding: 'clamp(3.25rem, 7vw, 6.5rem) clamp(1rem, 4vw, 1.5rem)',
           borderBottom: '1px solid #E2E8F0',
         }}
       >
         <div style={{ maxWidth: 'var(--max-content-width)', margin: '0 auto' }}>
-          <div className="pub-section-header" style={{ marginBottom: 'clamp(1.75rem, 4vw, 3.25rem)' }}>
-            <p
-              style={{
-                margin: '0 0 0.5rem',
-                fontSize: '0.8rem',
-                fontWeight: 700,
-                color: '#1D4ED8',
-                letterSpacing: '0.05em',
-              }}
-            >
-              Sarana & Prasarana
-            </p>
-            <h2
-              style={{
-                margin: '0 auto 0.75rem',
-                maxWidth: '680px',
-                fontSize: 'clamp(1.5rem, 3.4vw, 2.4rem)',
-                fontWeight: 800,
-                letterSpacing: '-0.025em',
-                color: '#0F172A',
-              }}
-            >
-              Fasilitas Kampus & Ruang Praktik
-            </h2>
-            <p
-              style={{
-                margin: '0 auto',
-                maxWidth: '600px',
-                fontSize: 'clamp(0.92rem, 1.8vw, 0.95rem)',
-                lineHeight: 1.65,
-                color: '#475569',
-              }}
-            >
-              Kawasan terpadu yang mencakup gedung teori, bengkel kejuruan standar industri,
-              studio multimedia, serta sarana ibadah untuk seluruh warga sekolah.
-            </p>
-          </div>
-
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 240px), 1fr))',
-              gap: '1rem',
-            }}
-          >
-            {CAMPUS_FACILITIES.map((zone) => (
-              <div
-                key={zone.code}
+          <div className="pub-section-header" style={{ marginBottom: 'clamp(2rem, 4.5vw, 3.5rem)' }}>
+            <ScrollReveal animation="slide-up" duration={1200}>
+              <p
                 style={{
-                  background: '#FFFFFF',
-                  border: '1px solid #E2E8F0',
-                  borderRadius: '14px',
-                  padding: '1.25rem',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '10px',
+                  margin: '0 0 0.5rem',
+                  fontSize: '0.8rem',
+                  fontWeight: 700,
+                  color: '#1D4ED8',
+                  letterSpacing: '0.05em',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span
-                    style={{
-                      fontSize: '0.75rem',
-                      fontWeight: 700,
-                      color: '#1D4ED8',
-                      fontVariantNumeric: 'tabular-nums',
-                    }}
-                  >
-                    {zone.code}
-                  </span>
-                  <div
-                    style={{
-                      width: '34px',
-                      height: '34px',
-                      borderRadius: '9px',
-                      background: '#EFF6FF',
-                      color: '#1D4ED8',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    {zone.icon}
-                  </div>
-                </div>
-                <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0F172A' }}>
-                  {zone.name}
-                </div>
-                <p style={{ margin: 0, fontSize: '0.84rem', lineHeight: 1.55, color: '#475569' }}>
-                  {zone.desc}
-                </p>
-              </div>
-            ))}
+                Sarana & Prasarana
+              </p>
+              <h2
+                style={{
+                  margin: '0 auto 0.75rem',
+                  maxWidth: '680px',
+                  fontSize: 'clamp(1.5rem, 3.4vw, 2.4rem)',
+                  fontWeight: 800,
+                  letterSpacing: '-0.025em',
+                  color: '#0F172A',
+                }}
+              >
+                Fasilitas Kampus & Ruang Praktik
+              </h2>
+              <p
+                style={{
+                  margin: '0 auto',
+                  maxWidth: '600px',
+                  fontSize: 'clamp(0.92rem, 1.8vw, 0.96rem)',
+                  lineHeight: 1.65,
+                  color: '#1E293B',
+                }}
+              >
+                Tata letak laboratorium kejuruan, bengkel standar industri, studio kreatif, dan
+                sarana ibadah terintegrasi seluas 1,5 hektar mendukung iklim belajar yang aktif dan kondusif.
+              </p>
+            </ScrollReveal>
           </div>
+
+          <ScrollReveal animation="slide-up" duration={1200} delay={100}>
+            <FasilitasSlider />
+          </ScrollReveal>
         </div>
       </section>
 
@@ -656,9 +549,9 @@ export default function ProfilPage() {
           ======================================================= */}
       <section
         style={{
-          background: 'linear-gradient(180deg, #EFF6FF 0%, #FFFFFF 100%)',
+          background: '#F8FAFC',
           padding: 'clamp(3.25rem, 7vw, 6.5rem) clamp(1rem, 4vw, 1.5rem)',
-          borderBottom: '1px solid #DBEAFE',
+          borderBottom: '1px solid #E2E8F0',
         }}
       >
         <div style={{ maxWidth: 'var(--max-content-width)', margin: '0 auto' }}>
@@ -712,7 +605,7 @@ export default function ProfilPage() {
                       margin: '0 0 1.5rem',
                       fontSize: '0.96rem',
                       lineHeight: 1.7,
-                      color: '#475569',
+                      color: '#1E293B',
                     }}
                   >
                     Didukung lebih dari 48 guru dan instruktur bengkel tersertifikasi, kami
@@ -753,25 +646,24 @@ export default function ProfilPage() {
                     </div>
                   </div>
 
-                  {/* 4 Bidang Tenaga Pendidik */}
-                  <div style={{ display: 'grid', gap: '10px' }}>
-                    {FACULTY_GROUPS.map((group) => (
+                  {/* 4 Bidang Tenaga Pendidik — Card-less hairline list */}
+                  <div style={{ display: 'flex', flexDirection: 'column' }}>
+                    {FACULTY_GROUPS.map((group, idx) => (
                       <div
                         key={group.num}
                         style={{
                           display: 'flex',
-                          gap: '12px',
+                          gap: '14px',
                           alignItems: 'flex-start',
-                          padding: '12px 14px',
-                          background: '#FFFFFF',
-                          border: '1px solid #DBEAFE',
-                          borderRadius: '12px',
+                          padding: '13px 0',
+                          borderTop: idx === 0 ? '1px solid #CBD5E1' : 'none',
+                          borderBottom: '1px solid #E2E8F0',
                         }}
                       >
                         <span
                           style={{
                             fontFamily: 'var(--font-mono)',
-                            fontSize: '0.78rem',
+                            fontSize: '0.8rem',
                             fontWeight: 700,
                             color: '#1D4ED8',
                             paddingTop: '2px',
@@ -781,10 +673,10 @@ export default function ProfilPage() {
                           {group.num}
                         </span>
                         <div>
-                          <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0F172A', marginBottom: '2px' }}>
+                          <div style={{ fontSize: '0.94rem', fontWeight: 700, color: '#0F172A', marginBottom: '2px' }}>
                             {group.title}
                           </div>
-                          <div style={{ fontSize: '0.82rem', lineHeight: 1.5, color: '#475569' }}>
+                          <div style={{ fontSize: '0.86rem', lineHeight: 1.58, color: '#1E293B' }}>
                             {group.desc}
                           </div>
                         </div>
@@ -812,48 +704,43 @@ export default function ProfilPage() {
               </div>
             </ScrollReveal>
 
-            {/* Kolom Foto Duta Guru (Promosi / Ajakan Ramah) */}
-            <ScrollReveal animation="slide-up" duration={700} delay={120}>
-              <div
-                style={{
-                  position: 'relative',
-                  height: '100%',
-                  minHeight: '480px',
-                  borderRadius: '20px',
-                  overflow: 'hidden',
-                  border: '1px solid #DBEAFE',
-                  background: '#EFF6FF',
-                  boxShadow: '0 16px 36px -14px rgba(29, 78, 216, 0.18)',
-                }}
-              >
-                <img
-                  src={guruDutaImg}
-                  alt="Guru Duta SMK Muhammadiyah 04 Bangsri menyambut calon siswa dan orang tua"
-                  referrerPolicy="no-referrer"
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    minHeight: '480px',
-                    objectFit: 'cover',
-                    objectPosition: 'center top',
-                    display: 'block',
-                  }}
-                />
-                <div
-                  style={{
-                    position: 'absolute',
-                    inset: 'auto 0 0 0',
-                    padding: '4rem 1.5rem 1.5rem',
-                    background:
-                      'linear-gradient(180deg, rgba(15, 37, 74, 0) 0%, rgba(15, 37, 74, 0.9) 100%)',
-                    color: '#FFFFFF',
-                  }}
-                >
-                  <div style={{ fontSize: '0.78rem', fontWeight: 600, color: '#BFDBFE', marginBottom: '4px' }}>
-                    Mari Tumbuh Bersama {SCHOOL_INFO.shortName}
-                  </div>
-                  <div style={{ fontSize: '1.1rem', fontWeight: 700, lineHeight: 1.35 }}>
-                    Siap Membimbing Generasi Terampil, Berakhlak Mulia, dan Siap Kerja.
+            {/* Kolom Foto Duta Guru dengan Geometri Lingkaran Biru */}
+            <ScrollReveal animation="slide-right" duration={1200} delay={120}>
+              <div className="profil-photo-stage">
+                <span className="profil-photo-halo" aria-hidden="true" />
+                <span className="profil-photo-ring" aria-hidden="true" />
+                <span className="profil-photo-dot" aria-hidden="true" />
+
+                <div className="profil-photo-frame" style={{ minHeight: '480px' }}>
+                  <img
+                    src={guruDutaImg}
+                    alt="Guru Duta SMK Muhammadiyah 04 Bangsri menyambut calon siswa dan orang tua"
+                    referrerPolicy="no-referrer"
+                    style={{
+                      width: '100%',
+                      height: '100%',
+                      minHeight: '480px',
+                      objectFit: 'cover',
+                      objectPosition: 'center top',
+                      display: 'block',
+                    }}
+                  />
+                  <div
+                    style={{
+                      position: 'absolute',
+                      inset: 'auto 0 0 0',
+                      padding: '4rem 1.5rem 1.5rem',
+                      background:
+                        'linear-gradient(180deg, rgba(15, 37, 74, 0) 0%, rgba(15, 37, 74, 0.9) 100%)',
+                      color: '#FFFFFF',
+                    }}
+                  >
+                    <div style={{ fontSize: '0.78rem', fontWeight: 600, color: '#BFDBFE', marginBottom: '4px' }}>
+                      Mari Tumbuh Bersama {SCHOOL_INFO.shortName}
+                    </div>
+                    <div style={{ fontSize: '1.1rem', fontWeight: 700, lineHeight: 1.35 }}>
+                      Siap Membimbing Generasi Terampil, Berakhlak Mulia, dan Siap Kerja.
+                    </div>
                   </div>
                 </div>
               </div>
@@ -896,7 +783,7 @@ export default function ProfilPage() {
             >
               Temukan Kampus Kami di Google Maps
             </h2>
-            <p style={{ margin: 0, maxWidth: '620px', fontSize: 'clamp(0.92rem, 1.8vw, 0.95rem)', lineHeight: 1.65, color: '#475569' }}>
+            <p style={{ margin: 0, maxWidth: '620px', fontSize: 'clamp(0.92rem, 1.8vw, 0.95rem)', lineHeight: 1.65, color: '#1E293B' }}>
               Kami menyambut kunjungan orang tua, calon peserta didik, dan mitra industri pada jam
               pelayanan sekolah di kawasan Wedelan, Bangsri, Jepara.
             </p>
@@ -943,7 +830,7 @@ export default function ProfilPage() {
                         borderBottom: '1px solid #DBEAFE',
                       }}
                     >
-                      <dt style={{ fontSize: '0.75rem', fontWeight: 600, color: '#64748B', marginBottom: '2px' }}>
+                      <dt style={{ fontSize: '0.75rem', fontWeight: 600, color: '#475569', marginBottom: '2px' }}>
                         {item.label}
                       </dt>
                       <dd style={{ margin: 0, fontSize: '0.9rem', fontWeight: 600, color: '#0F172A', lineHeight: 1.5 }}>
