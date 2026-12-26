@@ -244,7 +244,7 @@ export const MOCK_NEWS = [
     category: 'Prestasi',
     date: '2024-06-20',
     author: 'Humas Sekolah',
-    image: '/images/jurusan_dkv.jpg',
+    image: '/images/jurusan_dkv.jpg?v=real1',
   },
   {
     id: 'b003',
@@ -254,7 +254,7 @@ export const MOCK_NEWS = [
     category: 'Kerjasama DUDI',
     date: '2024-06-15',
     author: 'Humas Sekolah',
-    image: '/images/jurusan_titl.jpg',
+    image: '/images/jurusan_titl.jpg?v=real1',
   },
   {
     id: 'b004',
@@ -264,7 +264,7 @@ export const MOCK_NEWS = [
     category: 'Akademik',
     date: '2024-06-08',
     author: 'Tim Asesor BNSP',
-    image: '/images/jurusan_tkr.jpg',
+    image: '/images/jurusan_tkr.jpg?v=real1',
   },
   {
     id: 'b005',
@@ -274,7 +274,7 @@ export const MOCK_NEWS = [
     category: 'Pengabdian',
     date: '2024-05-28',
     author: 'Humas Sekolah',
-    image: '/images/jurusan_tsm.jpg',
+    image: '/images/jurusan_tsm.jpg?v=real1',
   },
 ];
 

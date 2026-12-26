@@ -323,10 +323,10 @@ export const JURUSAN_LIST = [
     shortName: 'TKR',
     name: 'Teknik Kendaraan Ringan',
     description: 'Keahlian teknik diagnosis mesin mobil, transmisi, overhaul sistem injeksi, kelistrikan bodi, dan standarisasi manajemen bengkel resmi modern.',
-    image: '/images/jurusan_tkr.jpg',
+    image: '/images/jurusan_tkr.jpg?v=real1',
     images: [
       {
-        src: '/images/jurusan_tkr.jpg',
+        src: '/images/jurusan_tkr.jpg?v=real1',
         alt: 'Praktik kelistrikan bodi siswa TKR SMK Muhammadiyah 04 Bangsri',
         label: 'Praktik Kelistrikan Bodi',
       },
@@ -349,10 +349,10 @@ export const JURUSAN_LIST = [
     shortName: 'TSM',
     name: 'Teknik Sepeda Motor',
     description: 'Kompetensi perawatan, tune-up, dan perbaikan mesin sepeda motor berteknologi injeksi (PGM-FI), rangka, kelistrikan, serta wirausaha bengkel mandiri.',
-    image: '/images/jurusan_tsm.jpg',
+    image: '/images/jurusan_tsm.jpg?v=real1',
     images: [
       {
-        src: '/images/jurusan_tsm.jpg',
+        src: '/images/jurusan_tsm.jpg?v=real1',
         alt: 'Praktik perawatan dan servis sepeda motor Yamaha Mio siswa TSM SMK Muhammadiyah 04 Bangsri',
         label: 'Praktik Servis & Tune-Up Motor',
       },
@@ -375,10 +375,10 @@ export const JURUSAN_LIST = [
     shortName: 'TITL',
     name: 'Teknik Instalasi Tenaga Listrik',
     description: 'Penguasaan instalasi penerangan gedung bertingkat, perakitan panel distribusi daya 3 fasa, motor listrik industri, dan sistem otomasi kendali PLC.',
-    image: '/images/jurusan_titl.jpg',
+    image: '/images/jurusan_titl.jpg?v=real1',
     images: [
       {
-        src: '/images/jurusan_titl.jpg',
+        src: '/images/jurusan_titl.jpg?v=real1',
         alt: 'Praktik instalasi panel box listrik siswi TITL SMK Muhammadiyah 04 Bangsri',
         label: 'Instalasi Panel & Box MCB',
       },
@@ -401,10 +401,10 @@ export const JURUSAN_LIST = [
     shortName: 'DKV',
     name: 'Desain Komunikasi Visual',
     description: 'Pengembangan kreativitas desain grafis, fotografi studio, videografi komersial, animasi digital, editing, dan periklanan media digital modern.',
-    image: '/images/jurusan_dkv.jpg',
+    image: '/images/jurusan_dkv.jpg?v=real1',
     images: [
       {
-        src: '/images/jurusan_dkv.jpg',
+        src: '/images/jurusan_dkv.jpg?v=real1',
         alt: 'Praktik desain grafis dan sketsa siswi DKV di studio SMK Muhammadiyah 04 Bangsri',
         label: 'Studio Desain & Ilustrasi Digital',
       },

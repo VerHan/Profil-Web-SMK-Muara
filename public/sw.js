@@ -7,7 +7,7 @@
    - Cache-First only for hashed production /assets/ and static icons/images
    ============================================================ */
 
-const CACHE_NAME = 'sia-smk-mu4ra-v18';
+const CACHE_NAME = 'sia-smk-mu4ra-v19';
 
 const STATIC_ASSETS = [
   '/manifest.json',
@@ -94,10 +94,25 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  /* 2. Only cache hashed production bundles (/assets/) and static public files */
+  /* 2. Unhashed public /images/ -> Network First (offline fallback) so replaced photos appear immediately */
+  if (url.pathname.startsWith('/images/')) {
+    event.respondWith(
+      fetch(request)
+        .then((networkResponse) => {
+          if (networkResponse.ok) {
+            const clone = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
+          }
+          return networkResponse;
+        })
+        .catch(() => caches.match(request))
+    );
+    return;
+  }
+
+  /* 3. Cache-First only for hashed production bundles (/assets/) and static public metadata */
   const isCacheableStatic =
     url.pathname.startsWith('/assets/') ||
-    url.pathname.startsWith('/images/') ||
     url.pathname === '/manifest.json' ||
     url.pathname === '/favicon.svg';
 

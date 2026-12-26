@@ -13,7 +13,7 @@ export const KEJURUAN_DETAILS = {
     shortName: 'TKR',
     name: 'Teknik Kendaraan Ringan',
     category: 'Otomotif Roda 4',
-    image: '/images/jurusan_tkr.jpg',
+    image: '/images/jurusan_tkr.jpg?v=real1',
     tagline: 'Menguasai diagnosis, perawatan, dan perbaikan kendaraan roda empat modern sesuai standar bengkel resmi.',
     overview:
       'Program Keahlian Teknik Kendaraan Ringan (TKR) membekali siswa dengan keterampilan teknis menyeluruh mulai dari mesin bensin & diesel, sistem injeksi elektronik, transmisi, sasis, hingga kelistrikan bodi dan AC mobil dengan porsi praktik dominan di bengkel.',
@@ -79,7 +79,7 @@ export const KEJURUAN_DETAILS = {
     shortName: 'TSM',
     name: 'Teknik Sepeda Motor',
     category: 'Otomotif Roda 2',
-    image: '/images/jurusan_tsm.jpg',
+    image: '/images/jurusan_tsm.jpg?v=real1',
     tagline: 'Ahli perawatan, tune-up injeksi, kelistrikan, dan manajemen bengkel sepeda motor masa kini.',
     overview:
       'Program Keahlian Teknik Sepeda Motor (TSM) menyiapkan lulusan yang mahir menangani servis berkala, perbaikan mesin manual maupun matic, sistem bahan bakar injeksi (PGM-FI/EFI), hingga dasar pengelolaan usaha bengkel roda dua secara profesional.',
@@ -145,7 +145,7 @@ export const KEJURUAN_DETAILS = {
     shortName: 'DKV',
     name: 'Desain Komunikasi Visual',
     category: 'Kreatif & Multimedia',
-    image: '/images/jurusan_dkv.jpg',
+    image: '/images/jurusan_dkv.jpg?v=real1',
     tagline: 'Menggabungkan kreativitas desain grafis, fotografi, video komersial, dan branding digital berstandar agensi.',
     overview:
       'Program Keahlian Desain Komunikasi Visual (DKV) melatih siswa memproduksi karya visual yang komunikatif dan bernilai komersial—mulai dari identitas merek, desain kemasan, konten media sosial, fotografi produk, hingga produksi serta editing video kreatif.',
@@ -211,7 +211,7 @@ export const KEJURUAN_DETAILS = {
     shortName: 'TITL',
     name: 'Teknik Instalasi Tenaga Listrik',
     category: 'Kelistrikan & Otomasi',
-    image: '/images/jurusan_titl.jpg',
+    image: '/images/jurusan_titl.jpg?v=real1',
     tagline: 'Menguasai instalasi listrik gedung, perakitan panel daya 3 fasa, motor industri, dan otomasi kendali PLC.',
     overview:
       'Program Keahlian Teknik Instalasi Tenaga Listrik (TITL) membekali siswa dengan kompetensi instalasi penerangan dan daya listrik aman sesuai PUIL, perakitan panel distribusi industri, pengoperasian motor listrik, serta sistem kontrol otomatis berbasis PLC.',
