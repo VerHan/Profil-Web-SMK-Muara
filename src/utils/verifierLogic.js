@@ -78,14 +78,22 @@ export const CANONICAL_PPDB_REQUIREMENTS = PPDB_REQUIREMENT_DEFS.map((item) => i
 
 /**
  * Normalizes Firestore config/ppdb requirements so student receipts, PDFs,
- * and public announcements always match the backend Verifikasi PPDB checklist.
- * Splits legacy merged KK+Akta lines into individual checkbox rows and appends
- * any missing backend requirement (e.g. KTP Ortu or optional KIP).
+ * and public announcements match the database configuration exactly.
+ * Splits legacy merged KK+Akta lines into individual checkbox rows, and only
+ * falls back to the canonical default list when Firestore has no requirements.
  */
 export function buildPpdbChecklistRows(rawRequirements) {
   const input = Array.isArray(rawRequirements)
     ? rawRequirements.map((line) => String(line ?? '').trim()).filter(Boolean)
     : [];
+
+  if (input.length === 0) {
+    return PPDB_REQUIREMENT_DEFS.map((def) => ({
+      key: def.key,
+      label: def.text,
+      optional: def.optional,
+    }));
+  }
 
   const rows = [];
   const coveredKeys = new Set();
@@ -129,17 +137,6 @@ export function buildPpdbChecklistRows(rawRequirements) {
       label: line,
       optional: low.includes('opsional') || low.includes('bila punya'),
     });
-  }
-
-  for (const def of PPDB_REQUIREMENT_DEFS) {
-    if (!coveredKeys.has(def.key)) {
-      coveredKeys.add(def.key);
-      rows.push({
-        key: def.key,
-        label: def.text,
-        optional: def.optional,
-      });
-    }
   }
 
   return rows.slice(0, 12);

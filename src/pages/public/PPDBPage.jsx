@@ -19,12 +19,12 @@ import PpdbTutorialModal, {
   getConfiguredTutorialLinks,
   PlayCircleIcon,
 } from '../../components/public/PpdbTutorialModal';
-import ppdbFormIllustration from '../../assets/images/ppdb_student_form_cutout.png';
-import ppdbSuccessIllustration from '../../assets/images/ppdb_student_success_cutout.png';
-import ppdbFlowIsiFormImg from '../../assets/images/ppdb_flow_isi_form_cutout.png';
-import ppdbFlowSiapkanBerkasImg from '../../assets/images/ppdb_flow_siapkan_berkas_cutout.png';
-import ppdbFlowKumpulBerkasImg from '../../assets/images/ppdb_flow_kumpul_berkas_cutout.png';
-import ppdbFlowDaftarUlangImg from '../../assets/images/ppdb_flow_daftar_ulang_cutout.png';
+import ppdbFormIllustration from '../../assets/images/ppdb_student_form_cutout.webp';
+import ppdbSuccessIllustration from '../../assets/images/ppdb_student_success_cutout.webp';
+import ppdbFlowIsiFormImg from '../../assets/images/ppdb_flow_isi_form_cutout.webp';
+import ppdbFlowSiapkanBerkasImg from '../../assets/images/ppdb_flow_siapkan_berkas_cutout.webp';
+import ppdbFlowKumpulBerkasImg from '../../assets/images/ppdb_flow_kumpul_berkas_cutout.webp';
+import ppdbFlowDaftarUlangImg from '../../assets/images/ppdb_flow_daftar_ulang_cutout.webp';
 
 const PPDB_REGISTRATION_FLOW = [
   {
@@ -789,6 +789,7 @@ export default function PPDBPage() {
                   src={ppdbSuccessIllustration}
                   alt="Ilustrasi siswa menerima berkas pendaftaran PPDB"
                   className="industry-vector-img"
+                  decoding="async"
                 />
               </div>
             </div>
@@ -1050,6 +1051,7 @@ export default function PPDBPage() {
               src={ppdbFormIllustration}
               alt="Ilustrasi siswa mengisi formulir pendaftaran online"
               className="industry-vector-img"
+              decoding="async"
             />
           </div>
         </div>
@@ -1190,6 +1192,7 @@ export default function PPDBPage() {
                           alt={item.alt}
                           referrerPolicy="no-referrer"
                           loading="lazy"
+                          decoding="async"
                         />
                       </div>
                     </article>

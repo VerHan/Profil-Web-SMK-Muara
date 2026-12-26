@@ -15,8 +15,8 @@ import { SCHOOL_INFO } from '../../config/constants';
 import ScrollReveal from '../../components/shared/ScrollReveal';
 import SchoolLocationMap, { SCHOOL_GMAPS_URL } from '../../components/public/SchoolLocationMap';
 import FasilitasSlider from '../../components/public/FasilitasSlider';
-import guruDutaImg from '../../assets/images/guru_duta_smk_1797227622148.jpg';
-import profilEducatorsCutout from '../../assets/images/profil_educators_cutout.png';
+import guruDutaImg from '../../assets/images/guru_duta_smk_1797227622148.webp';
+import profilEducatorsCutout from '../../assets/images/profil_educators_cutout.webp';
 
 const SCHOOL_IDENTITY_ROWS = [
   { label: 'Nama Sekolah', value: SCHOOL_INFO.name },
@@ -129,6 +129,7 @@ export default function ProfilPage() {
                 src={profilEducatorsCutout}
                 alt="Ilustrasi tenaga pendidik dan pimpinan SMK Muhammadiyah 04 Bangsri menyambut pengunjung"
                 className="jurusan-banner-img"
+                decoding="async"
               />
             </div>
           </div>
@@ -191,6 +192,8 @@ export default function ProfilPage() {
                   src="/assets/aistudio/Gemini_Generated_Image_59ca08f6.jpeg"
                   alt="Gedung Kampus SMK Muhammadiyah 04 Bangsri"
                   referrerPolicy="no-referrer"
+                  loading="lazy"
+                  decoding="async"
                   style={{
                     width: '100%',
                     height: '100%',
@@ -716,6 +719,8 @@ export default function ProfilPage() {
                     src={guruDutaImg}
                     alt="Guru Duta SMK Muhammadiyah 04 Bangsri menyambut calon siswa dan orang tua"
                     referrerPolicy="no-referrer"
+                    loading="lazy"
+                    decoding="async"
                     style={{
                       width: '100%',
                       height: '100%',

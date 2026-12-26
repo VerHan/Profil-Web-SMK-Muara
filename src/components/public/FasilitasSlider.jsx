@@ -6,11 +6,11 @@
    ============================================================ */
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import ruangKelasImg from '../../assets/images/fasilitas_ruang_kelas_1797635934567.jpg';
-import masjidSekolahImg from '../../assets/images/fasilitas_masjid_sekolah_1797635935081.jpg';
-import bengkelRpsImg from '../../assets/images/fasilitas_bengkel_rps_1797635935442.jpg';
-import labKomputerImg from '../../assets/images/fasilitas_lab_komputer_1797635935780.jpg';
-import aulaSekolahImg from '../../assets/images/fasilitas_aula_sekolah_1797635936623.jpg';
+import ruangKelasImg from '../../assets/images/fasilitas_ruang_kelas_1797635934567.webp';
+import masjidSekolahImg from '../../assets/images/fasilitas_masjid_sekolah_1797635935081.webp';
+import bengkelRpsImg from '../../assets/images/fasilitas_bengkel_rps_1797635935442.webp';
+import labKomputerImg from '../../assets/images/fasilitas_lab_komputer_1797635935780.webp';
+import aulaSekolahImg from '../../assets/images/fasilitas_aula_sekolah_1797635936623.webp';
 
 const FASILITAS_SLIDES = [
   {
@@ -168,6 +168,7 @@ export default function FasilitasSlider() {
                 alt={slide.alt}
                 referrerPolicy="no-referrer"
                 loading={idx === 0 ? 'eager' : 'lazy'}
+                decoding="async"
                 draggable={false}
                 style={{
                   width: '100%',

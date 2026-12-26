@@ -24,8 +24,8 @@ import PpdbTutorialModal, {
   getConfiguredTutorialLinks,
   PlayCircleIcon,
 } from '../../components/public/PpdbTutorialModal';
-import homeIndustryIllustration from '../../assets/images/home_industry_cutout.png';
-import ppdbFormIllustration from '../../assets/images/ppdb_student_form_cutout.png';
+import homeIndustryIllustration from '../../assets/images/home_industry_cutout.webp';
+import ppdbFormIllustration from '../../assets/images/ppdb_student_form_cutout.webp';
 import { SAMPLE_BERITA } from '../../data/sampleBerita';
 
 export default function HomePage() {
@@ -180,6 +180,8 @@ export default function HomePage() {
                 <img
                   src="/assets/aistudio/Gemini_Generated_Image_59ca08f6.jpeg"
                   alt="Gedung Kampus SMK Muhammadiyah 04 Bangsri"
+                  loading="lazy"
+                  decoding="async"
                   style={{
                     width: '100%',
                     height: '100%',
@@ -642,6 +644,8 @@ export default function HomePage() {
                     src={homeIndustryIllustration}
                     alt="Ilustrasi kolaborasi siswa SMK siap kerja dengan teknologi industri"
                     className="industry-vector-img"
+                    loading="lazy"
+                    decoding="async"
                   />
                 </div>
               </ScrollReveal>
@@ -903,6 +907,8 @@ export default function HomePage() {
                         <img
                           src={alumni.avatar}
                           alt={alumni.name}
+                          loading="lazy"
+                          decoding="async"
                           style={{
                             width: '56px',
                             height: '56px',
@@ -1042,6 +1048,8 @@ export default function HomePage() {
                       className="home-news-img"
                       src={item.image || '/images/gedung_sekolah.jpg'}
                       alt={item.title}
+                      loading="lazy"
+                      decoding="async"
                       style={{
                         width: '100%',
                         height: '100%',
@@ -1278,6 +1286,8 @@ export default function HomePage() {
                   src={ppdbFormIllustration}
                   alt="Ilustrasi calon siswa mengisi pendaftaran PPDB online dari ponsel"
                   className="industry-vector-img"
+                  loading="lazy"
+                  decoding="async"
                 />
               </div>
             </div>

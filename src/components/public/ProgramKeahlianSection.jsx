@@ -10,7 +10,7 @@
 import { useNavigate } from 'react-router-dom';
 import { JURUSAN_LIST } from '../../config/constants';
 import ScrollReveal from '../shared/ScrollReveal';
-import jurusanIndustryProsCutout from '../../assets/images/jurusan_industry_pros_cutout.png';
+import jurusanIndustryProsCutout from '../../assets/images/jurusan_industry_pros_cutout.webp';
 
 function stripLeadingEmoji(text = '') {
   return String(text).replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}\uFE0F\s]+/u, '').trim();
@@ -121,6 +121,8 @@ export default function ProgramKeahlianSection({
                   src={jurusanIndustryProsCutout}
                   alt="Ilustrasi tenaga profesional industri dewasa bidang otomotif, teknik sepeda motor, kelistrikan, dan desain komunikasi visual"
                   className="jurusan-banner-img"
+                  loading="lazy"
+                  decoding="async"
                 />
               </div>
             </ScrollReveal>
@@ -186,6 +188,7 @@ export default function ProgramKeahlianSection({
                           alt={`Kegiatan Praktik Siswa ${jurusan.name}`}
                           referrerPolicy="no-referrer"
                           loading={origIndex === 0 ? 'eager' : 'lazy'}
+                          decoding="async"
                         />
                         <figcaption className="jurusan-media-caption">
                           <span>Fasilitas Praktik · {jurusan.shortName}</span>
