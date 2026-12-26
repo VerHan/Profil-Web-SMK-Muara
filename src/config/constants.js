@@ -324,6 +324,18 @@ export const JURUSAN_LIST = [
     name: 'Teknik Kendaraan Ringan',
     description: 'Keahlian teknik diagnosis mesin mobil, transmisi, overhaul sistem injeksi, kelistrikan bodi, dan standarisasi manajemen bengkel resmi modern.',
     image: '/images/jurusan_tkr.jpg',
+    images: [
+      {
+        src: '/images/jurusan_tkr.jpg',
+        alt: 'Praktik kelistrikan bodi siswa TKR SMK Muhammadiyah 04 Bangsri',
+        label: 'Praktik Kelistrikan Bodi',
+      },
+      {
+        src: '/images/jurusan_tkr_transmisi.jpg',
+        alt: 'Praktik transmisi mobil siswa TKR SMK Muhammadiyah 04 Bangsri',
+        label: 'Praktik Overhaul Transmisi',
+      },
+    ],
     badge: 'Otomotif Roda 4',
     icon: 'car',
     color: '#EF4444',
@@ -338,6 +350,18 @@ export const JURUSAN_LIST = [
     name: 'Teknik Sepeda Motor',
     description: 'Kompetensi perawatan, tune-up, dan perbaikan mesin sepeda motor berteknologi injeksi (PGM-FI), rangka, kelistrikan, serta wirausaha bengkel mandiri.',
     image: '/images/jurusan_tsm.jpg',
+    images: [
+      {
+        src: '/images/jurusan_tsm.jpg',
+        alt: 'Praktik perawatan dan servis sepeda motor Yamaha Mio siswa TSM SMK Muhammadiyah 04 Bangsri',
+        label: 'Praktik Servis & Tune-Up Motor',
+      },
+      {
+        src: '/images/jurusan_tsm_injeksi.jpg',
+        alt: 'Praktik trainer kelistrikan dan injeksi Mio M3 siswa TSM SMK Muhammadiyah 04 Bangsri',
+        label: 'Trainer Kelistrikan & Injeksi',
+      },
+    ],
     badge: 'Otomotif Roda 2',
     icon: 'wrench',
     color: '#F59E0B',
@@ -352,6 +376,18 @@ export const JURUSAN_LIST = [
     name: 'Teknik Instalasi Tenaga Listrik',
     description: 'Penguasaan instalasi penerangan gedung bertingkat, perakitan panel distribusi daya 3 fasa, motor listrik industri, dan sistem otomasi kendali PLC.',
     image: '/images/jurusan_titl.jpg',
+    images: [
+      {
+        src: '/images/jurusan_titl.jpg',
+        alt: 'Praktik instalasi panel box listrik siswi TITL SMK Muhammadiyah 04 Bangsri',
+        label: 'Instalasi Panel & Box MCB',
+      },
+      {
+        src: '/images/jurusan_titl_panel.jpg',
+        alt: 'Praktik perakitan rangkaian kontrol relay siswa TITL SMK Muhammadiyah 04 Bangsri',
+        label: 'Perakitan Panel Kontrol & Relay',
+      },
+    ],
     badge: 'Kelistrikan & Otomasi',
     icon: 'zap',
     color: '#0284C7',
@@ -366,6 +402,18 @@ export const JURUSAN_LIST = [
     name: 'Desain Komunikasi Visual',
     description: 'Pengembangan kreativitas desain grafis, fotografi studio, videografi komersial, animasi digital, editing, dan periklanan media digital modern.',
     image: '/images/jurusan_dkv.jpg',
+    images: [
+      {
+        src: '/images/jurusan_dkv.jpg',
+        alt: 'Praktik desain grafis dan sketsa siswi DKV di studio SMK Muhammadiyah 04 Bangsri',
+        label: 'Studio Desain & Ilustrasi Digital',
+      },
+      {
+        src: '/images/jurusan_dkv_liputan.jpg',
+        alt: 'Praktik liputan fotografi dan live streaming siswi DKV SMK Muhammadiyah 04 Bangsri',
+        label: 'Liputan, Fotografi & Broadcasting',
+      },
+    ],
     badge: 'Kreatif & Multimedia',
     icon: 'camera',
     color: '#8B5CF6',

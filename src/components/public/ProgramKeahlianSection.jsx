@@ -7,10 +7,88 @@
       dengan ritme hampir satu layar penuh di laptop & tablet.
    ============================================================ */
 
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { JURUSAN_LIST } from '../../config/constants';
 import ScrollReveal from '../shared/ScrollReveal';
 import jurusanIndustryProsCutout from '../../assets/images/jurusan_industry_pros_cutout.webp';
+
+function JurusanMediaFigure({ jurusan, isFirst }) {
+  const gallery =
+    Array.isArray(jurusan.images) && jurusan.images.length > 0
+      ? jurusan.images
+      : [
+          {
+            src: jurusan.image,
+            alt: `Kegiatan Praktik Siswa ${jurusan.name}`,
+            label: `Laboratorium & Bengkel ${jurusan.name}`,
+          },
+        ];
+  const hasMultiple = gallery.length > 1;
+  const [activeIdx, setActiveIdx] = useState(0);
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    if (!hasMultiple || paused) return undefined;
+    if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      return undefined;
+    }
+    const timer = window.setInterval(() => {
+      setActiveIdx((prev) => (prev + 1) % gallery.length);
+    }, 5200);
+    return () => window.clearInterval(timer);
+  }, [hasMultiple, paused, gallery.length]);
+
+  const activeSlide = gallery[activeIdx] || gallery[0];
+
+  return (
+    <figure
+      className="jurusan-media-figure"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
+      {gallery.map((item, idx) => (
+        <img
+          key={item.src}
+          src={item.src}
+          alt={item.alt || `Kegiatan Praktik Siswa ${jurusan.name}`}
+          referrerPolicy="no-referrer"
+          loading={isFirst && idx === 0 ? 'eager' : 'lazy'}
+          decoding="async"
+          className={
+            hasMultiple
+              ? `jurusan-media-crossfade${idx === activeIdx ? ' is-active' : ''}`
+              : undefined
+          }
+          style={hasMultiple ? { objectPosition: 'center 18%' } : undefined}
+        />
+      ))}
+
+      <figcaption className="jurusan-media-caption">
+        <div className="jurusan-media-caption-row">
+          <div>
+            <span>Fasilitas Praktik · {jurusan.shortName}</span>
+            <strong>{activeSlide.label || `Laboratorium & Bengkel ${jurusan.name}`}</strong>
+          </div>
+          {hasMultiple && (
+            <div className="jurusan-media-switcher" role="group" aria-label={`Pilih foto ${jurusan.shortName}`}>
+              {gallery.map((item, idx) => (
+                <button
+                  key={item.src}
+                  type="button"
+                  onClick={() => setActiveIdx(idx)}
+                  aria-label={`Tampilkan foto ${idx + 1}: ${item.label || jurusan.shortName}`}
+                  aria-pressed={idx === activeIdx}
+                  className={`jurusan-media-dot-btn${idx === activeIdx ? ' is-active' : ''}`}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      </figcaption>
+    </figure>
+  );
+}
 
 function stripLeadingEmoji(text = '') {
   return String(text).replace(/^[\p{Emoji_Presentation}\p{Extended_Pictographic}\uFE0F\s]+/u, '').trim();
@@ -182,19 +260,7 @@ export default function ProgramKeahlianSection({
                       <span className="jurusan-media-ring" aria-hidden="true" />
                       <span className="jurusan-media-dot" aria-hidden="true" />
 
-                      <figure className="jurusan-media-figure">
-                        <img
-                          src={jurusan.image}
-                          alt={`Kegiatan Praktik Siswa ${jurusan.name}`}
-                          referrerPolicy="no-referrer"
-                          loading={origIndex === 0 ? 'eager' : 'lazy'}
-                          decoding="async"
-                        />
-                        <figcaption className="jurusan-media-caption">
-                          <span>Fasilitas Praktik · {jurusan.shortName}</span>
-                          <strong>Laboratorium &amp; Bengkel {jurusan.name}</strong>
-                        </figcaption>
-                      </figure>
+                      <JurusanMediaFigure jurusan={jurusan} isFirst={origIndex === 0} />
                     </div>
                   </ScrollReveal>
                 </div>
